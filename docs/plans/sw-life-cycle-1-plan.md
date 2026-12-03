@@ -7,7 +7,7 @@ phase: "1"
 element: ""
 parent: ""
 id: sw-life-cycle-1-plan
-status: draft
+status: active
 ---
 
 ## Context
