@@ -12,7 +12,7 @@ phases:
     actions:
       - memory.submit
   - name: triage
-    description: "Triage: severity and the release it goes in, written in the body; submit moves it to triaged."
+    description: "Triage: severity in the body, the release it goes in in its release field (the scope); submit moves it to triaged."
     role: tech-lead
     actions:
       - memory.submit

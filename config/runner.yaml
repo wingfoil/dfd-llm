@@ -1,0 +1,121 @@
+# The common runner's configuration for dfd-llm (directive runner; docs/bootstrap/bootstrap.md § 7).
+# The machine's paths (the home, the trunk's checkout and its worktrees, paths.setup) are in the
+# untracked config/runner.local.yaml (docs/setup.md). A change of this file is a governance change.
+format: 1
+schedule_minutes: 10
+push: true
+notify: notify-send
+limits:
+  lock_stale_minutes: 120
+  step_timeout_minutes: 45
+  errors_in_a_row: 3
+  review_rejections: 2
+  max_load: 0.8
+  log_repeat_minutes: 60
+  usage_limit_wait_minutes: 30
+loop:
+  poll_minutes: 1
+  stop_on: new
+  max_hours: 12
+journal:
+  compress_days: 30
+  stream: summary
+# Agent and adapter of each step from dna.yaml team.agents: the first entry that executes the
+# step's role and has an adapter (docs/bootstrap/bootstrap.md § 4).
+agents: team
+weekly_mains:
+  - weekly-report
+worktree_types:
+  - task
+  - bug
+line_branches:
+  actions: []
+  workflows: []
+push_workflows: []
+adapter_extra_args:
+  claude-opus: &claude
+    position: end
+    args:
+      - --add-dir
+      - '{checkout}'
+  claude-sonnet: *claude
+  codex-sol: &codex
+    position: before-prompt
+    args:
+      - -C
+      - '{worktree}'
+      - --add-dir
+      - '{checkout}'
+      - --add-dir
+      - '{checkout}/.git'
+      - -c
+      - sandbox_workspace_write.network_access=true
+  codex-terra: *codex
+launch:
+  allow:
+    - '*'
+  manual: []
+  # The end of life is started by the approver, never by the runner.
+  stop_before:
+    - end-of-life
+roles:
+  product-owner: high
+  architect: high
+  reviewer: high
+  tester: high
+  qa: high
+  developer: intermediate
+  tech-lead: intermediate
+  facilitator: intermediate
+permissions:
+  extra:
+    - Bash(npm ci:*)
+    - Bash(npm test:*)
+    - Bash(node --test:*)
+    - Bash(node scripts/checks/:*)
+    - Bash(npm run test:checks:*)
+    - Bash(npx wingfoil:*)
+  extra_by_role:
+    developer:
+      - Bash(npm install --save-exact --ignore-scripts:*)
+  sources_read_only: [reviewer, qa, tester]
+  read_deny:
+    tester: [src/, bin/, scripts/, dist/]
+# Live checks: the agents run them themselves, at most 3 live agent calls per task, each written in
+# the task's Execution Notes (directive live-runs). The runner has no key for this budget: it is
+# kept by the directive and checked in review.
+role_scope:
+  tester:
+    allow:
+      - test/
+      - tests/
+      - docs/
+    mode: reject
+  reviewer:
+    allow:
+      - docs/
+    mode: reject
+  qa:
+    allow:
+      - test/
+      - tests/
+      - docs/
+      - package.json
+      - package-lock.json
+    mode: report
+notices:
+  paths: relative
+lines:
+  trunk:
+    branch: main
+    release_line: rl-trunk
+    # The runner's own commits (notices, records) carry this entry of team.agents.
+    agent: Claude Sonnet
+    tiers:
+      high: claude-opus
+      intermediate: claude-sonnet
+    reviewer_agent: Codex
+    reviewer_tiers:
+      high: codex-sol
+      intermediate: codex-terra
+    weekly_token_budget: 25000000

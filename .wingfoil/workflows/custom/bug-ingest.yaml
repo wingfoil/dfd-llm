@@ -16,8 +16,8 @@ phases:
       - { type: bug, path: "docs/memory/bug/{id}.md" }
   - name: triage
     description: >-
-      Triage the bug: severity and the release it goes in, written in its body; submit moves it
-      to triaged, and that release's scope plans it. A bug that is not one is closed with the
+      Triage the bug: severity in its body and the release it goes in in its release field (the
+      scope); submit moves it to triaged, and that release's scope plans it. A bug that is not one is closed with the
       reason.
     role: tech-lead
     actions:

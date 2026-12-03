@@ -31,7 +31,7 @@ phases:
     actions:
       - agent.execute
     checks:
-      post: [tests-red, execution-notes, commit-trailers]
+      post: [tests-red, execution-notes-red, commit-trailers]
   - name: raised-adr
     description: "Hold the task until every adr it raised is accepted."
     include: raised-adr
@@ -51,7 +51,7 @@ phases:
     actions:
       - agent.execute
     checks:
-      post: [tests-green, red-tests-untouched, execution-notes, commit-trailers]
+      post: [tests-green, red-tests-untouched, execution-notes-green, commit-trailers]
   - name: refactor
     description: "Clean the code with the tests green, then move the task to in-review (within its limit)."
     role: developer
@@ -59,7 +59,7 @@ phases:
       - agent.execute
       - memory.submit
     checks:
-      post: [tests-green, red-tests-untouched, execution-notes, commit-trailers]
+      post: [tests-green, red-tests-untouched, execution-notes-refactor, commit-trailers]
   - name: review
     description: >-
       Another session reviews the task against its Acceptance, its Cases and the directives,
@@ -73,7 +73,7 @@ phases:
     actions:
       - agent.execute
     checks:
-      post: [execution-notes]
+      post: [execution-notes-review]
     fallback: { step: green }
   - name: done
     description: "Merge the task branch into main, then move the task to done."

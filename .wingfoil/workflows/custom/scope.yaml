@@ -24,7 +24,7 @@ phases:
       - memory.submit
   - name: plan-bugs
     description: >-
-      Every triaged bug whose triage names this release: write its fix task (memory add --type
+      Every triaged bug whose release field holds this release's scope: write its fix task (memory add --type
       task, release "<scope>", needs, Acceptance that reproduces the bug) and submit the bug to
       planned, or write in the bug why it moves to another release. No bug: the runner's finalize
       closes the step.

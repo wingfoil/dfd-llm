@@ -14,8 +14,17 @@ checks:
   red-tests-untouched:
     run: [node, scripts/checks/red-tests-untouched.mjs]
     severity: reject
-  execution-notes:
-    run: [node, scripts/checks/execution-notes.mjs]
+  execution-notes-red:
+    run: [node, scripts/checks/execution-notes.mjs, --step, red]
+    severity: reject
+  execution-notes-green:
+    run: [node, scripts/checks/execution-notes.mjs, --step, green]
+    severity: reject
+  execution-notes-refactor:
+    run: [node, scripts/checks/execution-notes.mjs, --step, refactor]
+    severity: reject
+  execution-notes-review:
+    run: [node, scripts/checks/execution-notes.mjs, --step, review]
     severity: reject
   commit-trailers:
     run: [node, scripts/checks/commit-trailers.mjs]

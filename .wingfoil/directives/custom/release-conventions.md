@@ -35,7 +35,7 @@ Precedence: governance
   stop with a notice.
 - **The rehearsal** runs `npm pack --dry-run --cache "$(mktemp -d)"`: a writable npm cache
   (`docs/setup.md`).
-- **Bugs.** A triaged bug names the release it goes in; that release's `scope` writes its fix task
+- **Bugs.** A triaged bug names the release it goes in, its scope in the bug's `release` field; that release's `scope` writes its fix task
   and submits the bug to `planned`, or writes why it moves. The bound check `bugs-planned` refuses
   a release with a bug triaged for it and not planned, or planned and not closed. The task that
   fixes a bug moves the bug on, through the CLI, as it moves itself: `in-progress` at its start,
@@ -57,8 +57,9 @@ Precedence: governance
 ## The dev-loop
 
 - **Execution Notes.** Every step writes its own entry in the task's Execution Notes: the step,
-  what it did, the commands and their evidence (directive `claim-evidence`); the bound check
-  `execution-notes` refuses a step whose entry is empty. Observations that are not yet a bug or a
+  what it did, the commands and their evidence (directive `claim-evidence`), under a heading that
+  starts with the step's name (`### red`, `### green (round 2)`); the bound check `execution-notes`
+  refuses a step whose entry is missing or empty. Observations that are not yet a bug or a
   decision go under **For the retrospective**.
 - **Red** (tester) writes the failing tests from the specification, the Acceptance and its Cases,
   never from the code, and nothing else. A red that changes an earlier assertion says why and keeps

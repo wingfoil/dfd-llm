@@ -31,8 +31,9 @@ result; "none" when the behaviour has none. -->
 
 ## Execution Notes
 
-<!-- Every dev-loop step adds its own entry: the step, what it did, the commands it ran and their
-evidence. A step whose entry is empty is refused. -->
+<!-- Every dev-loop step adds its own entry, a heading that starts with the step's name
+(`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
+check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
 
 ### For the retrospective
 

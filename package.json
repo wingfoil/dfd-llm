@@ -8,6 +8,10 @@
   "engines": {
     "node": ">=22.12.0"
   },
+  "scripts": {
+    "test:runner": "node --test scripts/runner/runner.test.mjs",
+    "test:checks": "node --test \"scripts/checks/*.test.mjs\""
+  },
   "devDependencies": {
     "wingfoil": "0.3.2"
   }
