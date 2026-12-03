@@ -1,0 +1,27 @@
+{
+  "claudeVersion": "2.1.334",
+  "invocation": {
+    "executable": "claude",
+    "args": [
+      "-p",
+      "--output-format",
+      "json",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--model",
+      "sonnet",
+      "--resume",
+      "7c28f630-205f-4a88-8456-57f170e9de1c",
+      "--settings",
+      "{\"autoMemoryEnabled\":false}"
+    ],
+    "stdin": "Answer with only this JSON object and nothing else: {\"previous\": <the sum you gave in your previous answer>}\n",
+    "cwd": "<new empty temporary directory>"
+  },
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "No conversation found with session ID: 7c28f630-205f-4a88-8456-57f170e9de1c\n"
+}

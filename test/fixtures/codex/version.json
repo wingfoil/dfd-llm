@@ -1,0 +1,14 @@
+{
+  "codexVersion": "0.171.0",
+  "invocation": {
+    "executable": "codex",
+    "args": [
+      "--version"
+    ],
+    "stdin": "",
+    "cwd": "<new empty temporary directory>"
+  },
+  "exitCode": 0,
+  "stdout": "codex-cli 0.171.0\n",
+  "stderr": ""
+}

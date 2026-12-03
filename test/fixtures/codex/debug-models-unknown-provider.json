@@ -1,0 +1,17 @@
+{
+  "codexVersion": "0.171.0",
+  "invocation": {
+    "executable": "codex",
+    "args": [
+      "debug",
+      "models",
+      "-c",
+      "model_provider=\"nonexistent\""
+    ],
+    "stdin": "",
+    "cwd": "<new empty temporary directory>"
+  },
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "Error: Model provider `nonexistent` not found\n"
+}

@@ -1,0 +1,14 @@
+{
+  "claudeVersion": "2.1.334",
+  "invocation": {
+    "executable": "claude",
+    "args": [
+      "--version"
+    ],
+    "stdin": "",
+    "cwd": "<new empty temporary directory>"
+  },
+  "exitCode": 0,
+  "stdout": "2.1.334 (Claude Code)\n",
+  "stderr": ""
+}
