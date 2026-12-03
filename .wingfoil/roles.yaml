@@ -1,43 +1,64 @@
 # Directive role assignments: the packs' (base, software, methodology/kanban) beside WingFoil's
-# built-in directives that `init` assigned (docs/pack-deviations.md D11). The project's own
-# directives (docs/bootstrap/bootstrap.md § 8) are added with them, in the next governance commit.
+# built-in directives that `init` assigned (docs/pack-deviations.md D11), and the project's own
+# (docs/bootstrap/bootstrap.md § 8).
 # `version` is this file's content revision; `format` the file format it is written in.
 format: 1
-version: 1
+version: 2
 assignments:
   facilitator:
     - traceability
     - kanban
+    - release-conventions
   product-owner:
     - traceability
     - kanban
+    - release-conventions
+    - adr-bounds
   architect:
     - architecture
     - determinism
     - traceability
+    - adr-bounds
   developer:
     - code-quality
     - testing
     - determinism
     - kanban
     - definition-of-workflow
+    - release-conventions
+    - live-runs
   tester:
     - testing
     - definition-of-workflow
+    - release-conventions
+    - live-runs
   reviewer:
     - code-review
     - traceability
     - determinism
     - definition-of-workflow
+    - release-conventions
+    - adr-bounds
+    - live-runs
   qa:
     - testing
     - definition-of-workflow
+    - release-conventions
+    - live-runs
   tech-lead:
     - architecture
     - code-review
+    - release-conventions
+    - live-runs
 global:
   - doc-versioning
   - documentation
   - security
   - security-secrets
   - claim-sources
+  - claim-evidence
+  - git-conventions
+  - cli-only-writes
+  - wingfoil-cli
+  - agent-branches
+  - runner
