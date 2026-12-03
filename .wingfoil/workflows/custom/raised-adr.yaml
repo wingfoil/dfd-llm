@@ -1,0 +1,13 @@
+format: 1
+# What a task raised as a adr is settled before the work goes on (docs/pack-deviations.md D4).
+name: raised-adr
+kind: sub
+element: task
+description: "Every adr the task raised is settled"
+version: 1
+phases:
+  - name: each-adr
+    description: "One pass per adr whose origin is this task."
+    iterate_over: adr
+    where: { origin: "{task.id}" }
+    include: origin-adr

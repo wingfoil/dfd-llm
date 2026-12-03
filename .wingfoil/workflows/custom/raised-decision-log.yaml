@@ -1,0 +1,13 @@
+format: 1
+# What a task raised as a decision-log is settled before the work goes on (docs/pack-deviations.md D4).
+name: raised-decision-log
+kind: sub
+element: task
+description: "Every decision-log the task raised is settled"
+version: 1
+phases:
+  - name: each-decision-log
+    description: "One pass per decision-log whose origin is this task."
+    iterate_over: decision-log
+    where: { origin: "{task.id}" }
+    include: origin-decision-log

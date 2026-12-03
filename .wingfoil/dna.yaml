@@ -1,76 +1,97 @@
-# Project DNA — scaffolded by `wingfoil init` (Kanban template).
-# Structural map of the project: modules, stacks, team + roles, resource paths. Customize freely.
-# `version` is this file's content revision; `format` the file format it is written in (bumped by
-# WingFoil only on a backward-incompatible change).
-version: 1
+# The project's structural map: modules, stacks, team and roles, resource paths.
+# Composed from base@2.1.0 + software@1.1.0 + methodology/kanban@1.1.0, with the changes listed in
+# docs/pack-deviations.md. `version` is this file's content revision; `format` the file format.
 format: 1
-
+version: 1
 project:
-  name: ""                        # your project name
-  description: ""
-  methodology: Kanban        # Continuous-flow delivery; work-in-progress limits are declared per state with `limits:` in memory.yaml.
-
-# Modules — the parts of the system (anatomy for navigation). Add your own.
+  name: dfd-llm
+  description: >-
+    Directive First Development library that owns every dialogue with LLM agents (Claude Code,
+    Codex) run as headless CLIs: one call id, one YAML file per call, the agent and model chosen
+    per call, a checked outcome, a local execution record.
+  license: Elastic-2.0
+  repository: https://github.com/wingfoil/dfd-llm
+  methodology: Kanban
 modules: []
-
-# Stacks — technologies + methodologies in use. The methodologies come from the Kanban template.
 stacks:
-  # Each technology is a {name, category} entry: `category` is required (free text: language,
-  # runtime, framework, database, ...); `version` and `notes` are optional. To declare one, replace
-  # `technologies: []` with a list like this example, uncommented:
-  # technologies:
-  #   - name: TypeScript
-  #     category: language
-  # or run: wingfoil dna add stacks.technologies --value TypeScript --entry-category language
-  technologies: []
+  technologies:
+    - name: Node.js
+      category: runtime
+      version: ">=22.12.0"
+    - name: JavaScript
+      category: language
+      notes: ESM, with JSDoc types checked by tsc (checkJs); no TypeScript sources.
+    - name: WingFoil
+      category: governance
+      version: 0.3.2
+    - name: yaml
+      category: dependency
+      version: 2.9.1
+    - name: ajv
+      category: dependency
+      version: 8.20.0
+    - name: TypeScript
+      category: dev-dependency
+      version: 7.0.2
+      notes: Type checking and the published .d.ts only.
   methodologies:
     - name: Kanban
-    - name: Specification by Example (BDD)
-    - name: TDD
-
-# Team & roles — AI agents execute as developer/reviewer/qa/architect and never hold approval authority.
-team:
-  # Members: the people of the project, each a {name, email, roles} entry. `memory approve` and
-  # `memory reject` need a member holding `approver` whose `email` is your git `user.email`. To
-  # declare one, replace `members: []` with a list like this example, uncommented:
-  # members:
-  #   - name: Ada Lovelace
-  #     email: ada@example.com
-  #     roles: [ approver, developer ]
-  # or run: wingfoil dna add team.members --value "Ada Lovelace" --entry-email ada@example.com --entry-roles approver,developer
-  members: []
-  # AI agents: the roles each one executes as (never approver: agents hold no approval authority), its
-  # commit identity (`email`, written in the Co-Authored-By trailer of the commits it co-authors) and
-  # the adapter under .wingfoil/agents/ that `wingfoil agent execute` launches it with (`email` is
-  # required with `adapter`). To declare one, replace `agents: []` with a list like this example,
-  # uncommented:
-  # agents:
-  #   - name: claude
-  #     email: noreply@anthropic.com
-  #     executes_as: [ developer, reviewer, qa, architect ]
-  #     approval_authority: false
-  #     adapter: claude-code
-  # or run: wingfoil dna add team.agents --value claude --entry-adapter claude-code --entry-email noreply@anthropic.com --entry-executes_as developer,reviewer
-  agents: []
-  roles:
-    - name: developer
-    - name: reviewer
-    - name: qa
-    - name: architect
-    - name: product-owner
-    - name: tech-lead
-    - name: approver
-
-# Resource paths — query categories used to navigate the project.
-# `runs` holds exactly one directory: the agent run log, one <element-id>.jsonl per element.
+      notes: The Kanban Guide, May 2025, as the delivery; pull within the limits, one item's flow (dev-loop).
+    - name: Spec-Driven Development
+      notes: >-
+        The approved specification is the source of every task; each task cites the sections it
+        implements; a divergence between code and specification is an ADR or an amendment, never a
+        choice made in the code.
+    - name: Test-Driven Development
+      notes: Red writes the failing tests from the task's Acceptance; green does not touch them; refactor keeps them green.
 paths:
   sources: []
   tests: []
-  docs: []
+  docs: [docs/]
   config: [.wingfoil]
-  governance: []
+  governance: [.wingfoil, AGENTS.md, CLAUDE.md]
   runs: [docs/runs/]
-  # `health` holds exactly one directory: the release-health metric catalogue and its reports. `init`
-  # does not map it, so `wingfoil paths health` fails until it is added. To declare it, uncomment:
-  # health: [docs/health/]
-  # or run: wingfoil dna add paths.health --value docs/health/
+team:
+  roles:
+    - name: approver
+      description: Rules decisions and approves gates; a person, never an agent.
+    - name: facilitator
+      description: "Runs the workflows: captures, assesses, proposes and applies."
+    - name: product-owner
+      description: Owns what the project captures and decides to do.
+    - name: architect
+      description: "Shapes the system: writes the tech-specs and the architecture decisions."
+    - name: developer
+      description: Writes the code that makes the failing tests pass, and captures the bugs found.
+    - name: tester
+      description: Writes the failing tests of a task from its Acceptance, before the code, and nothing else.
+    - name: reviewer
+      description: Reviews the work of others before it is accepted.
+    - name: qa
+      description: Checks a release before it is published and rehearses its publication.
+    - name: tech-lead
+      description: "Triages bugs and runs a release: its states, commit, tag and publication."
+  members:
+    - name: Roberto Pompermaier
+      email: robypomper@gmail.com
+      roles:
+        - approver
+  # Every role but approver is an agent's (docs/bootstrap/bootstrap.md § 4). The agent that verifies
+  # is never the agent that writes: tester, qa and reviewer are Codex. The runner picks each step's
+  # entry as `wingfoil agent execute` does: the first entry that executes the role and has an adapter.
+  agents:
+    - name: Claude Opus
+      email: noreply@anthropic.com
+      executes_as: [product-owner, architect]
+      approval_authority: false
+      adapter: claude-opus
+    - name: Claude Sonnet
+      email: noreply@anthropic.com
+      executes_as: [developer, tech-lead, facilitator]
+      approval_authority: false
+      adapter: claude-sonnet
+    - name: Codex
+      email: noreply@openai.com
+      executes_as: [tester, qa, reviewer]
+      approval_authority: false
+      adapter: codex-sol

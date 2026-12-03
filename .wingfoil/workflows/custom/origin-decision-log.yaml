@@ -1,0 +1,20 @@
+format: 1
+# A decision-log a task raised: completed, then approved by the approver (docs/pack-deviations.md D4).
+name: origin-decision-log
+kind: sub
+element: decision-log
+description: "A decision-log a task raised is captured and approved"
+version: 1
+phases:
+  - name: capture
+    description: "Complete the decision-log and submit it for the approver."
+    role: product-owner
+    actions:
+      - memory.submit
+  - name: approve
+    description: "The approver rules the decision-log; a reject goes back to capture."
+    role: approver
+    actions:
+      - memory.approve
+    approval: { by_role: approver }
+    fallback: { step: capture }

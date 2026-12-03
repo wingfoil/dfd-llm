@@ -1,0 +1,13 @@
+format: 1
+# What a task raised as a bug is settled before the work goes on (docs/pack-deviations.md D4).
+name: raised-bug
+kind: sub
+element: task
+description: "Every bug the task raised is settled"
+version: 1
+phases:
+  - name: each-bug
+    description: "One pass per bug whose origin is this task."
+    iterate_over: bug
+    where: { origin: "{task.id}" }
+    include: origin-bug

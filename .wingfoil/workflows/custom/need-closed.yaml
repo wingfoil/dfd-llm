@@ -1,0 +1,14 @@
+format: 1
+# One need of a task: the task waits while it is open (docs/pack-deviations.md D4).
+name: need-closed
+kind: sub
+element: task
+description: "Hold the task until one of its needs is closed"
+version: 1
+phases:
+  - name: wait
+    description: "The need is still open: the task waits for it (a task, an adr, a decision-log or a bug)."
+    where:
+      type: [task, adr, decision-log, bug]
+      id: "{item}"
+      status: [draft, backlog, in-progress, in-review, pending, in-discussion, open, triaged, planned]

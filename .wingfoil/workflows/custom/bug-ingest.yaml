@@ -1,20 +1,24 @@
-# Capture a bug on demand
+format: 1
+# software@1.1.0's bug-ingest with the triage the tech-lead's, no approver gate
+# (docs/bootstrap/bootstrap.md § 6, § 10; docs/pack-deviations.md D2).
 name: bug-ingest
 kind: main
-format: 1
-description: "Capture a bug on demand"
+description: "Capture a bug and open it, then triage it"
+version: 1
 phases:
   - name: capture
-    description: "Write the bug and submit it for approval."
+    description: "Record what fails, how to reproduce it and what is expected as a bug, opened."
     role: developer
     actions:
       - 'memory.add(type: bug)'
       - memory.submit
     produces:
-      - docs/memory/bug/{id}.md
-  - name: approve
-    description: "Approve the bug (approval gate; a reject sends it back to capture)."
-    role: approver
+      - { type: bug, path: "docs/memory/bug/{id}.md" }
+  - name: triage
+    description: >-
+      Triage the bug: severity and the release it goes in, written in its body; submit moves it
+      to triaged, and that release's scope plans it. A bug that is not one is closed with the
+      reason.
+    role: tech-lead
     actions:
-      - memory.approve
-    approval: { by_role: approver }
+      - memory.submit

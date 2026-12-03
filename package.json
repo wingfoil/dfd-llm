@@ -1,0 +1,14 @@
+{
+  "name": "dfd-llm",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Directive First Development library that owns every dialogue with LLM agents (Claude Code, Codex) run as headless CLIs.",
+  "license": "Elastic-2.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "wingfoil": "0.3.2"
+  }
+}

@@ -1,0 +1,82 @@
+format: 1
+# One task, test first (docs/bootstrap/bootstrap.md § 9, § 10; docs/pack-deviations.md D4).
+# Replaces methodology/kanban@1.1.0's work-item. Each move is a memory verb, so WingFoil checks the
+# WIP limits. WingFoil 0.3.2 runs no check and enforces no distinct_from: the runner does (directive
+# runner). The task waits in backlog until its needs are done (rule 4). A review reject returns the
+# task to in-progress and goes back to green; a second reject stops the runner.
+name: dev-loop
+kind: sub
+element: task
+description: "One task: its needs, start, red, green, refactor, review, done"
+version: 1
+phases:
+  - name: needed
+    description: "Hold the task in backlog until every one of its needs is closed."
+    include: needed
+  - name: start
+    description: "Pull the task within the in-progress limit (backlog to in-progress)."
+    role: developer
+    actions:
+      - memory.submit
+    checks:
+      post: [start-state-only]
+  - name: red
+    description: >-
+      Write the failing tests of the task's Acceptance and its Cases, from the specification and
+      the Acceptance, never from the code, and nothing else; write the step's Execution Notes;
+      commit them on the task branch. A red that changes an earlier assertion says why and keeps
+      the coverage.
+    role: tester
+    mode: fresh
+    actions:
+      - agent.execute
+    checks:
+      post: [tests-red, execution-notes, commit-trailers]
+  - name: raised-adr
+    description: "Hold the task until every adr it raised is accepted."
+    include: raised-adr
+  - name: raised-decision-log
+    description: "Hold the task until every decision-log it raised is approved."
+    include: raised-decision-log
+  - name: raised-bug
+    description: "Hold the task until every bug it raised is triaged."
+    include: raised-bug
+  - name: green
+    description: >-
+      Another session makes red's tests pass with the least code; it does not touch red's tests. A
+      red test it finds faulty stops it with a decision-log asking for a red amendment.
+    role: developer
+    mode: fresh
+    distinct_from: [red]
+    actions:
+      - agent.execute
+    checks:
+      post: [tests-green, red-tests-untouched, execution-notes, commit-trailers]
+  - name: refactor
+    description: "Clean the code with the tests green, then move the task to in-review (within its limit)."
+    role: developer
+    actions:
+      - agent.execute
+      - memory.submit
+    checks:
+      post: [tests-green, red-tests-untouched, execution-notes, commit-trailers]
+  - name: review
+    description: >-
+      Another session reviews the task against its Acceptance, its Cases and the directives,
+      exercising the error paths, and checking meta and the record on the paths that run the agent
+      more than once. Accept: go on to done. Reject: return the task to in-progress (memory park)
+      with the reasons, and the loop goes back to green. After two rejects on the same surface of
+      cases, raise a decision-log asking the approver to establish the cases instead.
+    role: reviewer
+    mode: fresh
+    distinct_from: [red, green, refactor]
+    actions:
+      - agent.execute
+    checks:
+      post: [execution-notes]
+    fallback: { step: green }
+  - name: done
+    description: "Merge the task branch into main, then move the task to done."
+    role: reviewer
+    actions:
+      - memory.submit

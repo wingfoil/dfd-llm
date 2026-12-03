@@ -1,0 +1,20 @@
+format: 1
+# An adr a task raised: completed, then accepted by the approver (docs/pack-deviations.md D4).
+name: origin-adr
+kind: sub
+element: adr
+description: "An adr a task raised is captured and accepted"
+version: 1
+phases:
+  - name: capture
+    description: "Complete the adr and submit it for the approver."
+    role: architect
+    actions:
+      - memory.submit
+  - name: approve
+    description: "The approver accepts the adr; a reject goes back to capture."
+    role: approver
+    actions:
+      - memory.approve
+    approval: { by_role: approver }
+    fallback: { step: capture }

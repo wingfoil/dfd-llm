@@ -39,7 +39,7 @@ tests and review (§ 4). The work follows three methods:
 | WingFoil | `0.3.2`, pinned in `package.json` for the whole project, `1.0.0` included; an upgrade is decided after `1.0.0` |
 | Runner | the common runner, tag `runner-1.2.13`, manifest digest `sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec` (§ 7) |
 | Methodology | Kanban, Spec-Driven Development, Test-Driven Development (§ 1) |
-| Packs | `base@2.0.1` + `software@1.0.0` + `methodology/kanban`, composed by hand (§ 10) |
+| Packs | `base@2.1.0` + `software@1.1.0` + `methodology/kanban@1.1.0`, composed by hand (§ 10) |
 | Agent CLIs | Claude Code `2.1.334`; codex-cli `0.171.0` |
 | Dependencies | `yaml` `2.9.1`, `ajv` `8.20.0` (runtime); `typescript` `7.0.2` (development) |
 | Models | Anthropic: `claude-opus-5-5`, `claude-sonnet-5-5`; OpenAI: `gpt-6.2-sol`, optional fallback `gpt-6.1-terra` |

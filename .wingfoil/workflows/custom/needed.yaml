@@ -1,0 +1,13 @@
+format: 1
+# The task's needs (its `needs` list) closed before the task starts (docs/bootstrap/bootstrap.md
+# § 9 rule 4; docs/pack-deviations.md D4).
+name: needed
+kind: sub
+element: task
+description: "Every need of the task is closed"
+version: 1
+phases:
+  - name: each-need
+    description: "One hold per need of the task."
+    iterate_over: "element:needs"
+    include: need-closed

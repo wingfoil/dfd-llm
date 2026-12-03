@@ -1,96 +1,191 @@
-# Memory element schema — scaffolded by `wingfoil init`.
-# One entry per element type: its path pattern, its id pattern and its scaffold template. Every type
-# below shares the `defaults` state machine; give a type its own `states:` block to override it for
-# that type only — `bug` carries a commented example. `amendable` says whether
-# `memory amend` may record a correction to the type's documents without a state change; absent
-# means false. `version` is this file's content revision; `format` the file format it is written in.
-version: 1
+# Memory types: the packs' (base, software, methodology/kanban) with the project's changes
+# D1 (task), D2 (bug), D6 (release), D10 (release-line), D14 (retrospective) and the custom
+# templates of D8 (docs/pack-deviations.md).
+# `version` is this file's content revision; `format` the file format it is written in.
 format: 1
-
-# Default state machine — applies to every type that declares no `states:` block of its own.
-# `sequence` is the ordered forward chain (`submit` walks it); a `gates` state's forward edge needs
-# `approve` instead, and its `reject` target is where a rejection lands. `deprecated` is implicit:
-# `memory deprecate` reaches it from any state, so it is never listed here.
+version: 1
 defaults:
   states:
-    sequence: [ draft, pending, approved ]
+    sequence:
+      - draft
+      - pending
+      - approved
     gates:
-      pending: { reject: draft }
-
+      pending:
+        reject: draft
 types:
-  adr:
-    path: docs/memory/adr/{id}.md
-    id_pattern: "adr-{n}-{slug}"
-    amendable: true
-    template:
-      file: memory/templates/adr.md
-      frontmatter:
-        required: [id, type, title, status]
-  bug:
-    path: docs/memory/bug/{id}.md
-    id_pattern: "bug-{n}-{slug}"
-    amendable: true
-    template:
-      file: memory/templates/bug.md
-      frontmatter:
-        required: [id, type, title, status]
-    # Example — uncomment to give `bug` its own state machine instead of `defaults`:
-    # states:
-    #   sequence: [ draft, open, in-progress, resolved, closed ]
-    #   gates:
-    #     open: { reject: closed }
-    #     resolved: { reject: in-progress }
-    #   returns: { in-progress: open }    # memory park: back to open, with a reason
-    #   limits: { in-progress: 3 }        # at most 3 bugs in progress at once
   decision-log:
     path: docs/memory/decision-log/{id}.md
-    id_pattern: "dl-{n}-{slug}"
+    id_pattern: dl-{n}-{slug}
     amendable: true
     template:
-      file: memory/templates/decision-log.md
+      file: memory/templates/custom/decision-log.md
       frontmatter:
-        required: [id, type, title, status]
+        required:
+          - title
+    states:
+      sequence:
+        - draft
+        - in-discussion
+        - ready
+      gates:
+        in-discussion:
+          reject: draft
+  task:
+    path: docs/memory/task/{id}.md
+    id_pattern: task-{n}-{slug}
+    amendable: true
+    template:
+      file: memory/templates/custom/task.md
+      frontmatter:
+        required:
+          - title
+          - release
+          - needs
+        not_applicable_allowed:
+          - release
+        lists:
+          - needs
+    states:
+      sequence:
+        - draft
+        - backlog
+        - in-progress
+        - in-review
+        - done
+      returns:
+        in-progress: backlog
+        in-review: in-progress
+      limits:
+        in-progress: 2
+        in-review: 1
   plan:
-    path: docs/memory/plan/{scope}/{id}.md
+    path: docs/plans/{id}.md
     id_pattern: "{workflow}-{phase}-plan"
     amendable: true
     template:
-      file: memory/templates/plan.md
+      file: memory/templates/built-in/plan.md
       frontmatter:
-        required: [id, type, title, status, workflow, phase]
-    # A started workflow: `wingfoil workflow start` adds and submits it, `wingfoil workflow end` closes it.
+        required:
+          - title
+          - workflow
+          - phase
     states:
-      sequence: [ draft, active, done ]
-      waiting: [ active ]
-  release:
-    path: docs/memory/release/{id}.md
-    id_pattern: "release-{n}"
+      sequence:
+        - draft
+        - active
+        - done
+      waiting:
+        - active
+  adr:
+    path: docs/memory/adr/{id}.md
+    id_pattern: adr-{n}-{slug}
     amendable: true
     template:
-      file: memory/templates/release.md
+      file: memory/templates/custom/adr.md
       frontmatter:
-        required: [id, type, title, status]
-  release-line:
-    path: docs/memory/release-line/{id}.md
-    id_pattern: "rl-{n}"
-    amendable: false
-    template:
-      file: memory/templates/release-line.md
-      frontmatter:
-        required: [id, type, title, status]
-  task:
-    path: docs/memory/task/{id}.md
-    id_pattern: "task-{n}-{slug}"
-    amendable: true
-    template:
-      file: memory/templates/task.md
-      frontmatter:
-        required: [id, type, title, status]
+        required:
+          - title
+    states:
+      sequence:
+        - draft
+        - pending
+        - accepted
+        - superseded
+      gates:
+        pending:
+          reject: draft
+      waiting:
+        - accepted
   tech-spec:
     path: docs/memory/tech-spec/{id}.md
-    id_pattern: "spec-{n}-{slug}"
+    id_pattern: spec-{n}-{slug}
     amendable: true
     template:
-      file: memory/templates/tech-spec.md
+      file: memory/templates/built-in/tech-spec.md
       frontmatter:
-        required: [id, type, title, status]
+        required:
+          - title
+    states:
+      sequence:
+        - draft
+        - pending
+        - approved
+        - superseded
+      gates:
+        pending:
+          reject: draft
+      waiting:
+        - approved
+  bug:
+    path: docs/memory/bug/{id}.md
+    id_pattern: bug-{n}-{slug}
+    amendable: true
+    template:
+      file: memory/templates/custom/bug.md
+      frontmatter:
+        required:
+          - title
+    states:
+      sequence:
+        - draft
+        - open
+        - triaged
+        - planned
+        - in-progress
+        - in-review
+        - resolved
+        - closed
+      returns:
+        in-progress: planned
+  release-line:
+    path: docs/memory/release-line/{id}.md
+    id_pattern: rl-{version}
+    amendable: true
+    template:
+      file: memory/templates/built-in/release-line.md
+      frontmatter:
+        required:
+          - title
+          - version
+    states:
+      sequence:
+        - draft
+        - planning
+        - active
+        - done
+  release:
+    path: docs/memory/release/{release-line}/{id}.md
+    id_pattern: rel-{version}
+    amendable: true
+    template:
+      file: memory/templates/custom/release.md
+      frontmatter:
+        required:
+          - title
+          - version
+          - release-line
+          - kind
+          - scope
+    states:
+      sequence:
+        - draft
+        - planning
+        - in-development
+        - releasing
+        - released
+  retrospective:
+    path: docs/memory/retrospective/{id}.md
+    id_pattern: retro-{n}-{slug}
+    amendable: true
+    template:
+      file: memory/templates/custom/retrospective.md
+      frontmatter:
+        required:
+          - title
+          - release
+    states:
+      sequence:
+        - draft
+        - captured
+        - applied

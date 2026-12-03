@@ -1,0 +1,31 @@
+format: 1
+# A release's retrospective as one element of type retrospective, with no gate
+# (docs/bootstrap/bootstrap.md § 6, § 9 rule 12; docs/pack-deviations.md D12, D14). Replaces
+# base@2.1.0's retrospective: no additional-points checkpoint, no decision-log and no approve; the
+# points reach the approver together in the next governance-evolution.
+name: retrospective
+kind: sub
+description: "Learn from the Execution Notes of a release into a retrospective element"
+version: 1
+phases:
+  - name: explore
+    description: >-
+      Create the release's retrospective element (memory add --type retrospective with --workflow
+      and --step; release: the release's id; origin: release:<id>) and write its Inventory: the
+      frictions grouped by theme, starting from the tasks' "For the retrospective" notes, each
+      point citing its source (trunk:<id>), and the measures of docs/bootstrap/bootstrap.md § 8.
+    role: facilitator
+    actions:
+      - 'memory.add(type: retrospective)'
+    produces:
+      - { type: retrospective, path: "docs/memory/retrospective/{id}.md" }
+  - name: capture
+    description: >-
+      Add the agent's points to the element, numbered R1, R2, …, each what to keep or change and
+      why, and submit it to captured. A change of governance is a point, ruled in the next
+      governance-evolution; a defect of WingFoil itself is a feedback note to WingFoil.
+    role: facilitator
+    where: { type: retrospective, status: [draft] }
+    actions:
+      - agent.execute
+      - memory.submit

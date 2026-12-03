@@ -1,0 +1,18 @@
+format: 1
+# A bug a task raised: opened, then triaged by the tech-lead, no approver gate (docs/pack-deviations.md D2, D4).
+name: origin-bug
+kind: sub
+element: bug
+description: "A bug a task raised is opened and triaged"
+version: 1
+phases:
+  - name: open
+    description: "Complete the bug and submit it to open."
+    role: developer
+    actions:
+      - memory.submit
+  - name: triage
+    description: "Triage: severity and the release it goes in, written in the body; submit moves it to triaged."
+    role: tech-lead
+    actions:
+      - memory.submit

@@ -1,0 +1,40 @@
+format: 1
+# One trunk release (docs/bootstrap/bootstrap.md § 5, § 10; docs/pack-deviations.md D5). Replaces
+# methodology/kanban@1.1.0's release-flow: scope first, the work filtered on the release's scope,
+# then the release, the retrospective, and the opening of the next release.
+name: release-flow
+kind: sub
+element: release
+description: "One release: scope, work, release, retrospective, the next release"
+version: 1
+phases:
+  - name: scope
+    description: "The release's tasks and the plan of its triaged bugs."
+    include: scope
+  - name: work
+    description: >-
+      Each task whose release field holds this release's scope, pulled within the WIP limits. A
+      task joins when it reaches backlog and leaves at done; a task moved to another release (its
+      release field rewritten) goes on there.
+    iterate_over: task
+    where: { status: [backlog, in-progress, in-review], release: "{release.scope}" }
+    include: dev-loop
+  - name: release
+    description: >-
+      The release slot over this release: submit (bound checks, releasing, the approver's gate),
+      then publishing. Move the release to releasing only once its tasks are done or moved to
+      another release, and no bug planned in it is still open.
+    iterate_over: release
+    where: { status: [in-development, releasing], version: "{release.version}" }
+    include: release
+  - name: retrospective
+    description: "The release's retrospective element: explore, then capture; no gate."
+    include: retrospective
+  - name: next-release
+    description: >-
+      Open the next release: the release of rl-trunk in planning with the lowest version, moved to
+      in-development with memory submit. None left: write so in this step's answer and open
+      nothing.
+    role: product-owner
+    actions:
+      - agent.execute

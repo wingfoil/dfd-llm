@@ -1,0 +1,33 @@
+format: 1
+# The flow, release by release, on the trunk only (docs/bootstrap/bootstrap.md § 5;
+# docs/pack-deviations.md D5). Replaces methodology/kanban@1.1.0's delivery: plan-release writes the
+# release-line and every release of the approved plan at once, the first in-development and the
+# others in planning; release-flow's last phase opens the next one, so that one release at a time
+# is in development and the next opens only once the previous one is released and its
+# retrospective captured.
+name: delivery
+kind: sub
+description: "The flow, release by release"
+version: 1
+phases:
+  - name: plan-release
+    description: >-
+      From the approved inception's plan: the release-line rl-trunk (version: trunk) moved to
+      active (two submits, no gate), then every planned release (rel-<version>, release-line
+      rl-trunk, kind trunk, scope <version>, written in the draft right after add): the first moved
+      to in-development, the others to planning. Each with memory add --workflow and --step.
+    role: product-owner
+    actions:
+      - 'memory.add(type: release-line)'
+      - 'memory.add(type: release)'
+      - memory.submit
+    produces:
+      - { type: release-line, path: "docs/memory/release-line/{id}.md" }
+      - { type: release, path: "docs/memory/release/{release-line}/{id}.md" }
+  - name: releases
+    description: >-
+      Each release in development, with its scope, its work items, its release, its retrospective
+      and the opening of the next one.
+    iterate_over: release
+    where: { status: [in-development, releasing] }
+    include: release-flow

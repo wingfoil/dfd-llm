@@ -1,0 +1,16 @@
+format: 1
+# The project's own main, started by the runner once a week (docs/bootstrap/bootstrap.md § 7;
+# docs/pack-deviations.md D9). No produces: the path depends on the week.
+name: weekly-report
+kind: main
+description: "Write the trunk's weekly report"
+version: 1
+phases:
+  - name: report
+    description: >-
+      Write docs/reports/weekly/trunk/<yyyy>-W<ww>.md: the week's work (trunk:<id>), the measures of
+      docs/bootstrap/bootstrap.md § 8, the notices opened and closed, the tokens spent against the
+      budget.
+    role: facilitator
+    actions:
+      - agent.execute

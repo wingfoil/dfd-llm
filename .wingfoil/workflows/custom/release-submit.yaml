@@ -1,0 +1,29 @@
+format: 1
+# software@1.1.0's release-submit with the checks bound (docs/bootstrap/bootstrap.md § 9 rule 11;
+# docs/pack-deviations.md D7): the runner runs them.
+name: release-submit
+kind: sub
+element: release
+description: "Check a release, move it to releasing, and have it approved"
+version: 1
+phases:
+  - name: pre-release-checks
+    description: >-
+      Run the checks the project requires before a release: tests, configuration, the runner's
+      files, no bug planned in the release still open, the tasks done or moved.
+    role: qa
+    mode: fresh
+    actions:
+      - agent.execute
+    checks:
+      post: [tests-green, governance-valid, runner-manifest, bugs-planned]
+  - name: enter-releasing
+    description: "The release enters releasing."
+    role: tech-lead
+    actions:
+      - element.set_state(releasing)
+  - name: approve-release
+    description: "The approver approves the release; a reject goes back to the checks."
+    role: approver
+    approval: { by_role: approver }
+    fallback: { step: pre-release-checks }

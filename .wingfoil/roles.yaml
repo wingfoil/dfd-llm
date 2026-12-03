@@ -1,33 +1,43 @@
-# Directive role assignments — scaffolded by `wingfoil init`.
-# Binds directives to roles by directive ID, independent of the built-in/custom subfolder holding the file.
+# Directive role assignments: the packs' (base, software, methodology/kanban) beside WingFoil's
+# built-in directives that `init` assigned (docs/pack-deviations.md D11). The project's own
+# directives (docs/bootstrap/bootstrap.md § 8) are added with them, in the next governance commit.
 # `version` is this file's content revision; `format` the file format it is written in.
-version: 1
 format: 1
-
+version: 1
 assignments:
-  developer:
-    - code-quality
-    - testing
-    - determinism
-  reviewer:
-    - code-review
+  facilitator:
     - traceability
-  qa:
-    - testing
+    - kanban
+  product-owner:
+    - traceability
+    - kanban
   architect:
     - architecture
     - determinism
     - traceability
-  product-owner:
+  developer:
+    - code-quality
+    - testing
+    - determinism
+    - kanban
+    - definition-of-workflow
+  tester:
+    - testing
+    - definition-of-workflow
+  reviewer:
+    - code-review
     - traceability
+    - determinism
+    - definition-of-workflow
+  qa:
+    - testing
+    - definition-of-workflow
   tech-lead:
     - architecture
     - code-review
-
-# Global directives apply to every role. `security` is the built-in Security directive:
-# bound here so every role loads it; `security-secrets` is this project's secret-hygiene rule.
 global:
   - doc-versioning
   - documentation
   - security
   - security-secrets
+  - claim-sources

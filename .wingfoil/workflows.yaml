@@ -1,13 +1,32 @@
-# Project Workflow main configuration — scaffolded by `wingfoil init`.
-# This MAIN config file does not inline workflows; it include()s the custom (and, once populated,
-# built-in) workflow files. Startable mains + the Kanban delivery sub-workflow are composed below.
+# base@2.1.0 + software@1.1.0 + methodology/kanban@1.1.0 (built-in/), and the project's own
+# workflows (custom/), which replace eight of the packs' (docs/pack-deviations.md).
 # `version` is this file's content revision; `format` the file format it is written in.
-version: 1
 format: 1
-
+version: 1
 include:
-  - workflows/custom/sw-life-cycle.yaml
+  - workflows/built-in/decision-log-ingest.yaml
+  - workflows/built-in/retrospective-periodic.yaml
+  - workflows/built-in/sw-life-cycle.yaml
+  - workflows/built-in/inception.yaml
+  - workflows/built-in/specification.yaml
+  - workflows/built-in/end-of-life.yaml
+  - workflows/built-in/release.yaml
+  - workflows/built-in/adr-ingest.yaml
+  - workflows/custom/delivery.yaml
+  - workflows/custom/release-flow.yaml
+  - workflows/custom/scope.yaml
+  - workflows/custom/dev-loop.yaml
+  - workflows/custom/needed.yaml
+  - workflows/custom/need-closed.yaml
+  - workflows/custom/raised-adr.yaml
+  - workflows/custom/raised-decision-log.yaml
+  - workflows/custom/raised-bug.yaml
+  - workflows/custom/origin-adr.yaml
+  - workflows/custom/origin-decision-log.yaml
+  - workflows/custom/origin-bug.yaml
+  - workflows/custom/release-submit.yaml
+  - workflows/custom/release-publishing.yaml
+  - workflows/custom/retrospective.yaml
+  - workflows/custom/governance-evolution.yaml
   - workflows/custom/bug-ingest.yaml
-  - workflows/custom/decision-log-ingest.yaml
-  - workflows/custom/adr-ingest.yaml
-  - workflows/custom/kanban-delivery.yaml
+  - workflows/custom/weekly-report.yaml
