@@ -13,10 +13,14 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-specification.approve -->
 ### N-003 · 2026-12-04 · trunk:sw-life-cycle-1-plan
 
-- **Status:** open
+- **Status:** closed 2026-12-04T12:51:50Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-04T12:04:46Z
 - **Line:** trunk
@@ -26,10 +30,6 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Head:** 75fd789d
 - **Evidence:** run sw-life-cycle-1-plan/specify/1 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-003 --reason 'Approved specification.approve at 75fd789d: run sw-life-cycle-1-plan/specify/1 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:failure-trunk-git_fetch_-q_origin_ssh_Could_not_resolve_hostname_github. -->
 ### N-002 · 2026-12-04 · trunk:runner
