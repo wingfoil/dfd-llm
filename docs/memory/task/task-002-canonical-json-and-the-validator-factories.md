@@ -3,28 +3,62 @@ type: task
 format: 1
 id: task-002-canonical-json-and-the-validator-factories
 title: "Canonical JSON and the validator factories"
-release: ""
-needs: []
+release: "0.1.0"
+needs: [task-001-initialise-the-javascript-project]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: draft
+status: backlog
 ---
 
 ## Context
 
-<!-- Why this task exists: the story it delivers (US-<scope>-<n>), the sections of the specification
-it implements, and the element it comes from. release: the scope of its release, or "n/a — <reason>"
-until it is planned; needs: the ids it cannot go on without, settled when it is written ([] when none). -->
+The shared helpers every later module of 0.1.0 uses: canonical JSON, deep copy, JSON Pointer
+building, code-unit sorting, and the Ajv factories that turn validator errors into issues.
+
+- **Implements:** `trunk:spec-001-dfd-llm-library-specification` § 5.4 (validator options), the
+  canonical JSON of § 6.1, the issue order of § 5.2, the determinism and silence rules of § 2.1;
+  module design § 13 (`src/json.js`, `src/schema.js`, guidance).
+- **Stories:** groundwork for US-1-02, US-1-04, US-1-05, US-1-10 (`docs/bootstrap/stories.md`).
+- **Comes from:** `trunk:rel-0.1.0`, written by `scope` › `write-tasks` of
+  `trunk:sw-life-cycle-1-plan`.
+- **Needs:** `trunk:task-001-initialise-the-javascript-project`. It also needs the
+  `governance-evolution` that follows that task (`docs/inception.md` § 5): its decision-log does
+  not exist yet, so its id cannot be in `needs` when this task is written; it is added with
+  `memory amend` once that decision-log exists, and the task is not started before that change is
+  applied.
 
 ## Acceptance
 
-<!-- Verifiable criteria: the command or the check, and the expected result; the documentation the
-task needs (README, design notes). -->
+- Canonical JSON: `JSON.stringify` of the value with object keys sorted by code-unit order at every
+  depth, indented by two spaces (spec § 6.1); a unit test pins its output byte for byte.
+- Deep copy returns a structurally equal value sharing no object or array with its input.
+- Sorting of issues by `file`, then `path`, then `code`, by code-unit order, never `localeCompare`
+  (spec § 5.2, § 2.1).
+- Two Ajv factories, each returning a new `Ajv2020` (imported from `ajv/dist/2020.js`) with
+  `allErrors: true` and `logger: false` (spec § 5.4): one for a call file's schemas (`strictSchema:
+  true`, `strictTypes: false`, `strictTuples: false`, `strictRequired: false`, `allowUnionTypes:
+  true`), one for the meta-schemas and the envelope (`strict: true`, `strictTypes: true`).
+- Compiling a call-file schema as a root of its own, in a validator of its own; no `$id`, `$anchor`,
+  `$dynamicRef` or `$ref` rewritten or bundled.
+- Validator errors to issues: `code` `form-invalid`, the instance path prefixed by a given pointer,
+  a message in English naming the failing keyword and what it expected.
+- `npm test` → exit 0, type checks included; no test reads the clock, the host or directory order.
+- **Documentation:** JSDoc on every exported function (directive `documentation`); no README change.
 
 ### Cases
 
-<!-- Where a behaviour has cases (inputs, flags, outcomes), one line per case and its expected
-result; "none" when the behaviour has none. -->
+- canonical JSON of `{ "b": 1, "a": { "d": [2, { "z": 0, "y": 1 }], "c": null } }` → `a` before
+  `b`, `c` before `d` inside `a`, `y` before `z` inside the array's object, arrays kept in order,
+  two-space indent;
+- keys differing only in case or by a non-ASCII character → code-unit order (`"B"` before `"a"`,
+  `"z"` before `"é"`);
+- a misspelt keyword (`requried`) compiled with the call-schema factory → fails to compile with
+  Ajv's message;
+- `properties` without `type`, and `type: [string, "null"]`, with the call-schema factory → compile;
+- an `x-…` annotation keyword with the call-schema factory → fails to compile;
+- two schemas declaring the same `$id`, each compiled as its own root → both compile;
+- a value failing two keywords → two issues (`allErrors`), each `form-invalid` with its pointer;
+- every compilation and validation above → standard output and standard error stay empty.
 
 ## Design
 
