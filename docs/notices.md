@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-decision-log.approve@decision-log:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context -->
+### N-006 · 2026-12-04 · trunk:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-04T17:09:35Z
+- **Line:** trunk
+- **Element:** trunk:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context
+- **Reason:** origin-decision-log.approve@decision-log:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context waits for the approver
+- **Ready:** yes
+- **Head:** e0446c6e
+- **Evidence:** run dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context/capture/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-006 --reason 'Approved origin-decision-log.approve@decision-log:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context at e0446c6e: run dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context/capture/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
