@@ -44,8 +44,46 @@ and `env -u` is not portable.
 
 <!-- The options weighed, each with what it costs and what it gives. -->
 
+- **A. Amend the `npm()` helper** (proposed). The helper stops passing `NODE_TEST_CONTEXT` to the
+  child, so the fixture's `npm test` runs as it would from a shell. Costs one red amendment run on
+  `test/project.test.js`. No assertion changes and `package.json` stays as specified. The amended
+  test has **not been run yet**: the evidence above removed the variable in the script.
+- **B. Unset the variable in `package.json`'s `test` script.** Bends the specified script
+  (`trunk:spec-001-dfd-llm-library-specification` § 2.3) to the test harness, and `env -u` is not
+  portable. Not proposed.
+- **C. Drop or weaken the assertions at lines 143–144.** Loses the only check that `npm test` runs
+  both suites (§ 2.3). Not proposed.
+- **D. Leave the test as it is.** `tests-green` cannot pass, so `trunk:task-001-initialise-the-javascript-project`
+  stays in green, and with it every task of `0.1.0` that needs it (`task-002` … `task-011`, per
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan`).
+
 ## Decision
 
 <!-- What was decided, by whom, and the consequences. -->
 
+**Proposed** by the product-owner (Claude Opus). It holds only once the approver approves this
+decision-log. To change it, reject it with the reason.
+
+- **What changes:** only `test/project.test.js`, in `npm()` (lines 18–26). The child's environment
+  is `process.env` without `NODE_TEST_CONTEXT`, plus `npm_config_cache` as now. No assertion, test
+  name or fixture changes.
+- **Who does it:** the tester (Codex), in a red amendment run on the task branch. The amendment it
+  is asked for is `Red amendment (trunk:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context): test/project.test.js`.
+  The bound check `red-tests-untouched` stays (directive `release-conventions`, "A faulty red
+  test"): this decision-log is what lets the file change.
+- **What the tester records in Execution Notes:** the `npm test` output of the amended test on the
+  task branch. The aim is that only assertions that wait for green's code fail. If the amended test
+  still fails the way described in Context, the tester records that and stops.
+- **Then:** green resumes. `tests-green` must pass with `npm test` exit 0 and none of red's
+  assertions weakened.
+- **What does not change:** `package.json`'s `test` script, the specification, the governance and
+  the other test files.
+
 ## Execution Notes
+
+### capture
+
+Product-owner (Claude Opus). Read for this capture: `npx --no-install wingfoil workflow next
+sw-life-cycle-1-plan` (the step and the tasks waiting on `task-001`), `test/project.test.js` lines
+1–150 on the task branch (`<worktree>`), and directive `release-conventions` lines 67–69. No test or
+check was run. The Context's evidence is the developer's, from green.
