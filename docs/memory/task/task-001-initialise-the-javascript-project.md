@@ -122,6 +122,22 @@ type error. The pack test uses a temporary npm cache.
   The temporary package was removed after the run.
 - `git diff --cached --check` in `<worktree>` → exit 0 before the test commit.
 
+### red (bootstrap retry)
+
+Tester (Codex). Re-ran the committed `test/project.test.js` from `9cfe173` after
+`trunk:bug-001-the-tests-red-check-requires-an-npm-test-script-during-bootstrap` closed.
+The worktree stayed at `9cfe173`.
+
+- `npx --no-install wingfoil --version` → `0.3.2`. `npx --no-install wingfoil workflow next sw-life-cycle-1-plan`
+  selected `dev-loop.red@task:task-001-initialise-the-javascript-project` with record evidence pending.
+- `npm test` in a temporary npm package whose `test` script selected `<worktree>/test/project.test.js`
+  → exit 1, 1 passed and 6 failed. All six failures reported `ERR_ASSERTION`, including the pack
+  test, which reached the assertion for the missing `types` field. The temporary package was removed.
+- `git log -5 --format=%h%x20%s` in `<worktree>` showed `9cfe173` at HEAD, and
+  `git status --porcelain` returned no output. The runner runs `tests-red` as bound in
+  `.wingfoil/workflows/bindings.yaml` lines 9–11 under
+  `trunk:dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script` (P1).
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
