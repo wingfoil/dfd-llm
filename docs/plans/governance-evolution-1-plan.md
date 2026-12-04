@@ -159,3 +159,47 @@ no `retrospective/`), and `task-001`'s **For the retrospective** is empty.
 `node scripts/checks/governance-valid.mjs` and `node scripts/runner/manifest.mjs --check` were refused
 by this session's permissions, so neither was run. The runner was not run (directive `runner`). The
 task branch's tests were not run.
+
+### apply
+
+Facilitator (Claude Sonnet), applying
+`trunk:dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script`. The approver's ruling at the
+gate approves it as written (P1 … P4).
+
+- **P1, done** (commit `d4935c4`): `scripts/checks/tests-red.mjs` and `tests-red.test.mjs`;
+  `bindings.yaml` `version: 2`. `npm run test:checks` → 13 tests, 13 pass.
+- **The red tests of `9cfe173`:** `npm run test:checks -- test/project.test.js`, with the file put in
+  the trunk checkout by `git restore --source=9cfe173 --worktree -- test/project.test.js` and removed
+  afterwards → 20 tests, 14 pass, 6 fail: the 13 checks' tests pass, and of the 7 of
+  `project.test.js` 1 passes and 6 fail, each with `code: 'ERR_ASSERTION'`. The count is the one the
+  task's `### red` note records. `git diff 9cfe173 HEAD -- package.json README.md .gitignore` was
+  empty before the run.
+- **P2, done:** `bug-001` completed (severity `high`, `release: "0.1.0"`, resolution) and moved by
+  seven `memory submit` from `draft` to `closed`. `closed` is not in the runner's `OPEN_STATES`
+  (`scripts/runner/lib.mjs` lines 2842–2843).
+- **P2, the opening and triage:** `npx --no-install wingfoil workflow status` shows
+  `dev-loop.red` for `task-001` and no `origin-bug` step. `raised-bug` comes after red, so that it
+  does not ask for them once red completes is read from
+  `node_modules/wingfoil/dist/workflow/deduce.js` (state evidence is at or after the phase's exit
+  state), **not run**.
+- **P3:** made by the approver, commit `440c6ae` (`config/runner.yaml` `phases.raising`).
+- **P3, what `workflow next` does with an element raised later** (left unverified by the
+  decision-log; read from `deduce.js` lines 517–550, **not run**): a `raised-*` phase is a live
+  query, counted complete once a later phase is complete. For an element raised by `green` before
+  `green` ever completed, `workflow next` returns to `raised-*`. For one raised by `refactor` or
+  `review` (or by `green` after a review reject, if `refactor`'s earlier record still counts:
+  **unverified**), it does not: the runner holds the step and no step on the frontier moves the
+  element. A bug raised by `green` also stays held after `raised-bug` triages it, until it is
+  `resolved` or `closed`. So the silent hold of P3 can recur there. Recorded in
+  `docs/pack-deviations.md`; changing it needs a new decision of the approver's.
+- **P4, done:** `docs/pack-deviations.md` 1.1 (D7, D15, D16, the reports);
+  `raised-bug.yaml` `version: 2`.
+- **`governance-valid`:** the script was refused by this session's permissions. Its seven loaders
+  were run one by one with `--format json` at `d4935c4` (`workflow list --all`, `workflow status`,
+  `workflow next`, `dna show team`, `directives list`, `memory search`, `agent list`): each answered,
+  with no non-empty `diagnostics` or `warnings`. `dna show team` ran as `npx wingfoil`. They ran
+  after the commit, since WingFoil reads the configuration at `HEAD`.
+- **Not run:** `tests-red.mjs` on the task's worktree, `runner-manifest` (no file of the runner's
+  changed: `git diff --stat baa796b HEAD`), the runner.
+- **Left for the approver:** after the runner's push, bring the runner home level with the command
+  the runner's log names; the runner then relaunches red.
