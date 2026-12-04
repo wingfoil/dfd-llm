@@ -7,7 +7,7 @@ contributor: ""        # optional — who originated this contribution, if not t
 credit: ""             # optional — free-text credit note
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
 id: dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context
-status: draft
+status: in-discussion
 ---
 
 ## Context
