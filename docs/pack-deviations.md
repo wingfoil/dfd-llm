@@ -18,7 +18,7 @@ pack's file it replaces is removed. The Kanban template's own workflows (`kanban
 copies of the packs' workflows), its copies of the packs' directives and its flat templates are
 removed; its agent adapters and WingFoil's built-in directives (`architecture`, `code-quality`,
 `code-review`, `documentation`, `security`, `testing`) stay. The adapters under `agents/custom/` are
-the common runner's (`runner-1.2.13`, `adapters/`), copied as they are.
+the common runner's (`runner-1.2.14`, `adapters/`), copied as they are.
 
 | Id | Pack (file) | Deviation | Where | Why |
 |---|---|---|---|---|
@@ -44,6 +44,3 @@ the common runner's (`runner-1.2.13`, `adapters/`), copied as they are.
   `in-development`, which opens it before the previous one is released (D5).
 - `governance-evolution` and `retrospective` name directories in `produces` (D12).
 - The composer names one agent and assigns no role `tech-lead` or `tester` (D11).
-- Runner `runner-1.2.13`: with `agents: team`, two tests of `scripts/runner/runner.test.mjs` ("every role
-  maps to a tier…", "every line's reviewer…") call `pickAdapter` without `team.agents` and fail;
-  reported to the common runner. `npm run test:runner` gives 143 passed and 2 failed until a fix.

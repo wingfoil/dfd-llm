@@ -173,6 +173,8 @@ export function settings(config = {}) {
     raising: config.phases?.raising ?? ['dev-loop'],
     merge: config.integration?.merge ?? 'ff',
     update: config.integration?.update ?? 'rebase',
+    // The steps before which the task's branch is brought up to date with the line's (1.2.14, UI): none by default.
+    refreshBefore: config.integration?.refresh_before ?? [],
     scripted: (config.integration?.mode ?? 'script') === 'script',
     testCommand: config.integration?.test_command ?? ['npm', 'test'],
     taskBranch: config.integration?.task_branch ?? '{owner}/{id}',
@@ -960,7 +962,8 @@ export function launchArgs(manifest, extra, values, permissions = []) {
  * are the same text for an array of plain strings.
  */
 export function mcpValues(cli = ['npx', '--no-install', 'wingfoil']) {
-  return { mcp_command: cli[0], mcp_args: JSON.stringify([...cli.slice(1), 'mcp']) };
+  // mcp_argv (1.2.14): the whole command as one JSON array, the form opencode's `mcp.<name>.command` takes.
+  return { mcp_command: cli[0], mcp_args: JSON.stringify([...cli.slice(1), 'mcp']), mcp_argv: JSON.stringify([...cli, 'mcp']) };
 }
 
 // ---- what an agent may do ------------------------------------------------------------------------
@@ -1035,6 +1038,41 @@ export function sourcesTouched(files, sources) {
 }
 
 /**
+ * The paths of NUL-separated git output (1.2.14, G-4): `git log -z --name-only --format=` or
+ * `git diff -z --name-only`, verbatim. Without -z git quotes a path with a non-ASCII byte, a tab or a
+ * newline (`"src/caff\303\250.js"`), and a prefix test misses it.
+ */
+export function nulPaths(text) {
+  return String(text ?? '').split('\0').map((p) => p.replace(/^\n+/, '')).filter(Boolean);
+}
+
+/**
+ * The paths of `git status --porcelain -z` (1.2.14, G-4): `XY path`, and for a rename or a copy the
+ * entry after it is the source path, with no status.
+ */
+export function porcelainZPaths(text) {
+  const entries = String(text ?? '').split('\0');
+  const out = [];
+  for (let k = 0; k < entries.length; k += 1) {
+    const entry = entries[k];
+    if (entry.length < 4) continue;
+    out.push(entry.slice(3));
+    if (/[RC]/.test(entry.slice(0, 2)) && entries[k + 1]) { out.push(entries[k + 1]); k += 1; }
+  }
+  return out;
+}
+
+/**
+ * The stop files of a project's loops (1.2.14, UI B3): in the state folder, beside the ledger, where
+ * no agent writes. `stop-<line>` stops one line, `stop` every line. The checkout's
+ * `.git/wingfoil-runner.stop` an agent can create: it no longer stops anything.
+ */
+export function stopFiles(project, line = null, env = process.env) {
+  const dir = ledgerFile(project, env).replace(/\/rulings\.jsonl$/, '');
+  return { all: `${dir}/stop`, line: line ? `${dir}/stop-${String(line).replace(/[^\w.@-]+/g, '_')}` : null };
+}
+
+/**
  * The permission fragment an adapter declares for a role (`launch.headless.permissions`, WingFoil 0.4,
  * spec-016 §2.2), chosen as the engine chooses it (launchPermissions): a plain argv for every role; in
  * a role map, the role's own entry, else `default`. Null when the adapter declares none (WingFoil
@@ -1065,6 +1103,104 @@ export function bypassArgs(argv) {
  */
 export function worktreeGitArgs({ command, worktree, checkout, gitDir }) {
   return command === 'codex' && worktree !== checkout ? ['--add-dir', gitDir] : [];
+}
+
+/**
+ * The Codex features the runner turns off in every launch (1.2.14, UI's journal via the 1.2.11 analysis): each
+ * reaches outside the sandbox and the runner's checks, with the account's credentials (apps and connectors such as
+ * codex_apps/github, plugins), a browser or the desktop, generated media, programs from the user's config (hooks),
+ * scheduled work (in_app_local_automation) or installs (skill_mcp_dependency_install). All stable and on in
+ * codex-cli 0.171.0. As `-c features.<name>=false`, which an older Codex that lacks a name accepts.
+ */
+export const CODEX_OFF_FEATURES = Object.freeze(['apps', 'plugins', 'remote_plugin', 'plugin_sharing', 'computer_use', 'browser_use', 'browser_use_external',
+  'browser_use_full_cdp_access', 'in_app_browser', 'image_generation', 'hooks', 'in_app_local_automation', 'skill_mcp_dependency_install']);
+
+/** The launch arguments that turn CODEX_OFF_FEATURES off: for Codex only. */
+export function codexFeatureArgs(command) {
+  return command === 'codex' ? CODEX_OFF_FEATURES.flatMap((name) => ['-c', `features.${name}=false`]) : [];
+}
+
+/** The words of an argv that turn one of CODEX_OFF_FEATURES back on (`--enable apps`, `-c features.apps=true`): the runner never launches it. */
+export function reenabledFeatures(argv) {
+  const words = (argv ?? []).map(String);
+  const off = (name) => CODEX_OFF_FEATURES.includes(name);
+  return words.filter((word, i) => (word === '--enable' && off(words[i + 1])) || (/^--enable=/.test(word) && off(word.slice('--enable='.length)))
+    || (/^(?:--config=)?features\.([\w-]+)\s*=\s*(?!false\b)/.test(word) && off(/features\.([\w-]+)/.exec(word)[1])));
+}
+
+/**
+ * opencode (1.2.14), only in container mode (approver, 2026-12-03). The spike of part 0 (proposals/1.2.14-opencode.md):
+ * - denying `execute` alone exposes Code Mode's catalogue (automation_create, generate_*, opencode_*): only a list
+ *   of allowed tools, everything else denied, keeps them away; a tool not offered and called anyway is refused;
+ * - a project's opencode.json or .opencode/ turns everything back on: the runner's config goes in
+ *   OPENCODE_CONFIG_CONTENT and the project's is switched off (OPENCODE_DISABLE_PROJECT_CONFIG);
+ * - private XDG folders per run: no global config, no shared state, nothing left behind.
+ */
+// The MCP resources (WingFoil 0.3.2's server has resources only: dna, workflows, next) are read through two of
+// opencode's own tools, allowed by name (e2e of 1.2.14): read-only, on the servers of the runner's config.
+export const OPENCODE_ALLOWED = Object.freeze(['read', 'glob', 'grep', 'edit', 'write', 'shell', 'opencode_list_mcp_resources', 'opencode_read_mcp_resource']);
+/** The config keys the runner owns: a project's opencode config cannot set them (plugin runs code, agent and mode carry permissions). */
+const OPENCODE_OWNED = ['permission', 'tools', 'mcp', 'plugin', 'agent', 'mode', 'instructions', 'share', 'autoupdate', 'experimental', 'server'];
+
+/**
+ * The opencode config of one launch: the project's own (runner.yaml opencode.config: providers, models; the keys the
+ * runner owns dropped), the MCP servers of the adapter's template, and the allow list: every tool denied but
+ * OPENCODE_ALLOWED and each MCP server's tools; `git push` and `npm publish` denied in the shell besides.
+ */
+export function opencodeConfig({ mcpText = '', project = {} } = {}) {
+  let mcp = {};
+  const text = String(mcpText ?? '').trim();
+  if (text) mcp = JSON.parse(text);
+  if (!mcp || typeof mcp !== 'object' || Array.isArray(mcp)) throw new Error('the adapter\'s mcp template is not a JSON object of servers');
+  const own = Object.fromEntries(Object.entries(project && typeof project === 'object' ? project : {}).filter(([key]) => !OPENCODE_OWNED.includes(key)));
+  const permission = { '*': 'deny', ...Object.fromEntries(OPENCODE_ALLOWED.map((tool) => [tool, 'allow'])), shell: { '*': 'allow', 'git push*': 'deny', 'npm publish*': 'deny' } };
+  for (const server of Object.keys(mcp)) permission[`${server}_*`] = 'allow';
+  return { ...own, permission, mcp, share: 'disabled', autoupdate: false };
+}
+
+/** The tools a launch may call: OPENCODE_ALLOWED and those of its MCP servers (`<server>_<tool>`). */
+export function opencodeAllowed(config) {
+  const servers = Object.keys(config?.mcp ?? {});
+  return (name) => OPENCODE_ALLOWED.includes(name) || servers.some((server) => String(name).startsWith(`${server}_`));
+}
+
+/** The tools a run called, or tried to, outside its allow list: each one fails the run (streamSummary's tools). */
+export function opencodeToolProblems(tools, config) {
+  const allowed = opencodeAllowed(config);
+  return Object.entries(tools ?? {}).filter(([name]) => !allowed(name)).map(([name, n]) => `${name}${n > 1 ? ` ×${n}` : ''}`);
+}
+
+/** The environment of one opencode launch: the runner's config, the project's switched off, private XDG folders under dir. */
+export function opencodeEnv(dir, config) {
+  return {
+    OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
+    OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+    OPENCODE_DISABLE_CLAUDE_CODE: '1',
+    OPENCODE_DISABLE_AUTOUPDATE: '1',
+    XDG_CONFIG_HOME: `${dir}/xdg-config`, XDG_DATA_HOME: `${dir}/xdg-data`, XDG_STATE_HOME: `${dir}/xdg-state`, XDG_CACHE_HOME: `${dir}/xdg-cache`,
+  };
+}
+
+/**
+ * What an opencode adapter's argv must and must not hold: `run --format json --standalone` (a private server per
+ * run, never the background service and its config); never --auto (approves what is not denied), --server (a
+ * shared server), a session of before (--continue, --session, --fork) or a worktree of opencode's own (--worktree).
+ */
+export function opencodeArgProblems(argv) {
+  const words = (argv ?? []).map(String);
+  const problems = [];
+  if (words[0] !== 'run') problems.push('the headless launch is not `opencode run`');
+  const format = words.indexOf('--format');
+  if (!(format !== -1 && words[format + 1] === 'json') && !words.includes('--format=json')) problems.push('no --format json: the runner reads the JSON events');
+  if (!words.includes('--standalone')) problems.push('no --standalone: the launch would use the background service, its config and its state');
+  const refused = words.filter((w) => /^(?:--auto|--server|--continue|-c|--session|-s|--fork|--worktree|-w)(?:=.*)?$/.test(w));
+  if (refused.length) problems.push(`${[...new Set(refused)].join(', ')}: never in a runner launch`);
+  return problems;
+}
+
+/** The MCP calls of a run to Codex's own apps (`codex_apps/<tool>` in streamSummary's mcp): none is the runner's. */
+export function appsCalls(mcp) {
+  return Object.entries(mcp ?? {}).filter(([key]) => key.startsWith('codex_apps/')).map(([key, v]) => `${key}${v.calls > 1 ? ` ×${v.calls}` : ''}`);
 }
 
 /** The runner's own arguments without an older generic allowlist from the configuration. */
@@ -1219,6 +1355,10 @@ export function shellCommands(text, depth = 0) {
           const from = unwrapCommand(command.pipedFrom);
           open(from.slice(1).join(' '));
           for (const doc of heredocs) if (doc.argv === command.pipedFrom) open(doc.body);
+          // What a script-reading shell runs from a pipe is seen only when echo or printf write it, or cat
+          // a heredoc or here-string (1.2.14, G-3): `cat x | sh`, `… | base64 -d | bash` run a script no one
+          // reads here, refused as such.
+          if (readsScriptFromStdin(run) && !writesItsText(from, command.pipedFrom, heredocs)) out.push(UNSEEN_SCRIPT);
         }
       }
       if (run[0] === 'eval') { open(run.slice(1).join(' ')); continue; }
@@ -1229,6 +1369,33 @@ export function shellCommands(text, depth = 0) {
     return null;
   }
   return out;
+}
+
+/** The argv shellCommands gives for a script that a shell reads from a pipe no one sees (1.2.14, G-3). */
+const UNSEEN_SCRIPT = Object.freeze(['<a shell runs a script piped from a command whose output is not seen>']);
+
+/**
+ * Whether a shell argv (no -c: the caller opened that) takes its script from standard input: no
+ * operand, or -s. The values of -o, +o, -O, +O and --rcfile/--init-file are not operands.
+ */
+function readsScriptFromStdin(run) {
+  for (let k = 1; k < run.length; k += 1) {
+    const word = String(run[k]);
+    if (word === '--') return run[k + 1] === undefined;
+    if (['-o', '+o', '-O', '+O', '--rcfile', '--init-file'].includes(word)) { k += 1; continue; }
+    if (/^[-+][a-zA-Z]*s[a-zA-Z]*$/.test(word)) return true;
+    if (word.startsWith('-') || word.startsWith('+')) continue;
+    return false;
+  }
+  return true;
+}
+
+/** Whether a piped command writes only text this check reads: echo or printf, or cat of a heredoc or here-string. */
+function writesItsText(from, argv, heredocs) {
+  const name = base(from[0] ?? '');
+  if (name === 'echo' || name === 'printf') return true;
+  if (name === 'cat' && from.length === 1) return Boolean(argv.hereStrings?.length || heredocs.some((doc) => doc.argv === argv));
+  return false;
 }
 
 /** A command without its leading assignments and wrappers (env, xargs, timeout…): what it runs. */
@@ -1350,6 +1517,7 @@ function readsOnly(words) {
  * the runner does not know may run the command they cite.
  */
 function forbiddenArgv(argv) {
+  if (argv === UNSEEN_SCRIPT) return true;
   let words = argv;
   if (base(words[0] ?? '') === 'npx') { words = words.slice(1); while (words.length && words[0].startsWith('-')) words = words.slice(['-p', '--package'].includes(words[0]) ? 2 : 1); }
   const name = base(words[0] ?? '');
@@ -2791,6 +2959,20 @@ export function parseOutput(stdout) {
     if (o.type === 'turn.failed' || o.type === 'error') { isError = true; errorText = o.error?.message ?? o.message ?? errorText; }
     if (o.type === 'item.completed' && o.item?.type === 'agent_message') text = o.item.text ?? text;
     if (o.type === 'item.completed' && o.item?.type === 'command_execution') commands.push(o.item.command ?? '');
+    // opencode `run --format json` (1.2.14): step_finish carries each step's tokens, text the answer, tool_use
+    // the shell commands; sessionID on every line; no model. Its input excludes the cache, like Claude's.
+    if (isOpencodeEvent(o)) {
+      session = o.sessionID ?? session;
+      if (o.type === 'step_finish' && o.part?.tokens) {
+        const t = o.part.tokens;
+        add('input', t.input);
+        add('output', (Number.isSafeInteger(t.output) ? t.output : 0) + (Number.isSafeInteger(t.reasoning) ? t.reasoning : 0));
+        add('cache_read', t.cache?.read);
+        add('cache_write', t.cache?.write);
+      }
+      if (o.type === 'text' && typeof o.part?.text === 'string') text = o.part.text;
+      if (o.type === 'tool_use' && o.part?.tool === 'shell' && o.part.state?.input?.command) commands.push(String(o.part.state.input.command));
+    }
     if (typeof o.model === 'string') model = o.model;
   }
   return { tokens, model, text, session, isError, errorText, commands, parsed: objects.length > 0 };
@@ -2855,6 +3037,15 @@ export function weeklyPlanId(main, line, week) {
  * input-token equivalents; the run records keep the raw fields.
  */
 export const TOKEN_WEIGHTS = Object.freeze({ input: 1, output: 1, cache_write: 1.25, cache_read: 0.1 });
+
+/**
+ * A cost in dollars for a text line (1.2.14, UI and Benchmark): at most 4 decimals, so a sum of floats
+ * reads 1.0578, not 1.0577798999999999; the JSON keeps the exact number. Not a number: as it is.
+ */
+export function costText(cost) {
+  const n = Number(cost);
+  return Number.isFinite(n) ? String(Number(n.toFixed(4))) : String(cost);
+}
 
 /** The weighted tokens of one run record; a field not reported counts as 0. */
 export function weightedTokens(tokens, weights = TOKEN_WEIGHTS) {
@@ -3321,7 +3512,21 @@ export function journalCommand({ command, args = [], cwd = null, status, signal 
  * never a file's content.
  */
 /** The stream formats that name each tool call (1.2.13): only from these are tools and MCP calls counted, never 0 by default. */
-export const EVENT_STREAMS = Object.freeze(['claude-stream', 'codex-json']);
+export const EVENT_STREAMS = Object.freeze(['claude-stream', 'codex-json', 'opencode-json']);
+
+/** An event of opencode's `run --format json` (1.2.14): its own types, each with a sessionID. */
+export function isOpencodeEvent(o) {
+  return Boolean(o) && typeof o.sessionID === 'string' && ['step_start', 'step_finish', 'text', 'tool_use', 'reasoning', 'retry', 'error'].includes(o.type);
+}
+
+/**
+ * opencode's own tools (v2.4.3), as its tool_use names them: anything else with an underscore is an MCP server's,
+ * `<server>_<tool>` (1.2.14, spike part 0). Code Mode (`execute`) and its catalogue (automation_*, generate_*,
+ * opencode_*) are listed so they never read as MCP.
+ */
+export const OPENCODE_TOOLS = Object.freeze(['edit', 'glob', 'grep', 'question', 'read', 'shell', 'skill', 'subagent', 'webfetch', 'websearch', 'write', 'execute', 'todowrite', 'todoread', 'patch', 'list']);
+const opencodeOwn = (name) => OPENCODE_TOOLS.includes(name) || /^(?:automation|generate|opencode)_/.test(name);
+const opencodeMcpKey = (name) => { if (opencodeOwn(name)) return null; const at = name.indexOf('_'); return at > 0 ? `${name.slice(0, at)}/${name.slice(at + 1)}` : null; };
 
 export function streamSummary(stdout) {
   const out = { format: null, init: null, models: [], turns: null, cost_usd: null, duration_api_ms: null, tools: {}, mcp: {}, commands: [], denials: [], errors: [], events: 0 };
@@ -3384,6 +3589,25 @@ export function streamSummary(stdout) {
       }
     }
     if ((o.type === 'turn.failed' || o.type === 'error') && out.errors.length < 50) out.errors.push(String(o.error?.message ?? o.message ?? 'error').slice(0, 200));
+    if (isOpencodeEvent(o)) {
+      out.format = 'opencode-json';
+      out.init ??= { model: null, cwd: null, permission_mode: null, tools: null, mcp_servers: [], session: o.sessionID, version: null };
+      if (o.type === 'step_finish') {
+        out.turns = (out.turns ?? 0) + 1;
+        if (Number.isFinite(o.part?.cost)) out.cost_usd = (out.cost_usd ?? 0) + o.part.cost;
+      }
+      if (o.type === 'tool_use' && o.part?.tool) {
+        const name = String(o.part.tool);
+        const failed = o.part.state?.status === 'error';
+        out.tools[name] = (out.tools[name] ?? 0) + 1;
+        const key = opencodeMcpKey(name);
+        if (key) out.mcp[key] = { calls: (out.mcp[key]?.calls ?? 0) + 1, errors: (out.mcp[key]?.errors ?? 0) + (failed ? 1 : 0) };
+        if (name === 'shell' && o.part.state?.input?.command && out.commands.length < 200) out.commands.push(String(o.part.state.input.command).slice(0, 300));
+        const error = String(o.part.state?.error ?? '');
+        if (failed && /^Permission denied/i.test(error) && out.denials.length < 50) out.denials.push(name);
+        else if (failed && out.errors.length < 50) out.errors.push(`${name}: ${error.slice(0, 200)}`);
+      }
+    }
     if (typeof o.model === 'string') models.add(o.model);
   }
   out.models = [...models];

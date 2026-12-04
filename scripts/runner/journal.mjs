@@ -99,7 +99,7 @@ try {
     else {
       console.log(versionLine());
       console.log(`journal of ${safe(project)} line ${safe(lineName)}: ${steps.length} launch(es), ${runs.length} run(s), ${loops.length} loop(s) since ${since}`);
-      for (const t of table) console.log(`${lib.logStamp(new Date(t.at)).slice(0, 16)} ${safe(t.run)} ${safe(t.step)} ${safe(t.adapter)} ${safe(t.model)} → ${safe(t.result)} ${t.minutes} min, ${t.weighted_m} M tokens${t.cost_usd != null ? `, $${safe(t.cost_usd)}` : ''}${t.turns != null ? `, ${safe(t.turns)} turns` : ''}, ${t.counted ? `${t.tools} tools, ${t.mcp} MCP${t.mcp_errors ? ` (${t.mcp_errors} failed)` : ''}` : 'tools n/a (no event stream)'}${t.errors ? `, ${t.errors} errors` : ''}${t.denials ? `, ${t.denials} denied` : ''}`);
+      for (const t of table) console.log(`${lib.logStamp(new Date(t.at)).slice(0, 16)} ${safe(t.run)} ${safe(t.step)} ${safe(t.adapter)} ${safe(t.model)} → ${safe(t.result)} ${t.minutes} min, ${t.weighted_m} M tokens${t.cost_usd != null ? `, $${safe(lib.costText(t.cost_usd))}` : ''}${t.turns != null ? `, ${safe(t.turns)} turns` : ''}, ${t.counted ? `${t.tools} tools, ${t.mcp} MCP${t.mcp_errors ? ` (${t.mcp_errors} failed)` : ''}` : 'tools n/a (no event stream)'}${t.errors ? `, ${t.errors} errors` : ''}${t.denials ? `, ${t.denials} denied` : ''}`);
       for (const e of balance) console.log(`last loop: ended ${safe(e.why ?? 'end')}, ${e.launches?.length ?? 0} launch(es); left: ${(e.classes ?? []).map((c) => `${safe(c.step)} ${safe(c.kind)}`).join(', ') || 'nothing'}`);
     }
   }

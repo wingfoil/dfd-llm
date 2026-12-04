@@ -37,7 +37,7 @@ tests and review (§ 4). The work follows three methods:
 | Repository | `wingfoil/dfd-llm` on GitHub, public from the first commit: write everything for a public reader |
 | Package | `dfd-llm`, JavaScript (ESM) with JSDoc, types checked by `tsc` and published as `.d.ts` |
 | WingFoil | `0.3.2`, pinned in `package.json` for the whole project, `1.0.0` included; an upgrade is decided after `1.0.0` |
-| Runner | the common runner, tag `runner-1.2.13`, manifest digest `sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec` (§ 7) |
+| Runner | the common runner, tag `runner-1.2.14`, manifest digest `sha256:a9f9362e094bb9b985396d4d55559651e3d2d11ad53bcc0390677fe70cbd71ab` (§ 7) |
 | Methodology | Kanban, Spec-Driven Development, Test-Driven Development (§ 1) |
 | Packs | `base@2.1.0` + `software@1.1.0` + `methodology/kanban@1.1.0`, composed by hand (§ 10) |
 | Agent CLIs | Claude Code `2.1.334`; codex-cli `0.171.0` |
@@ -147,7 +147,7 @@ retrospective and the publication move without the approver.
 
 ## 7. Autonomy: the runner
 
-The common runner at `runner-1.2.13`, installed from the first commit: one step per run, headless;
+The common runner at `runner-1.2.14`, installed from the first commit: one step per run, headless;
 a lock; the step's bound checks; `distinct_from` between sessions and agents; a run record; a
 signed ledger of the approver's rulings; a journal of every launch; `--doctor` and `--dry-run`.
 
@@ -329,7 +329,7 @@ carry to WingFoil and its templates.
    Elastic-2.0`, `engines`, WingFoil pinned as a devDependency, the scripts `test:runner` and
    `test:checks`. Everything else is the first task's. `LICENSE` holds the Elastic License 2.0 text,
    with the approver as licensor.
-5. The runner from the common source at `runner-1.2.13` (§ 7), with its adoption steps and its
+5. The runner from the common source at `runner-1.2.14` (§ 7), with its adoption steps and its
    configuration; `manifest.mjs --digest` gives the digest of § 2, and `--doctor` passes.
 6. The recordings of § 3 in `test/fixtures/`.
 7. Start `sw-life-cycle` and draft the inception from `docs/bootstrap/vision.md`; then the specification
