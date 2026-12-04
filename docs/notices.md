@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-001-initialise-the-javascript-project/red/4 -->
+### N-005 · 2026-12-04 · trunk:task-001-initialise-the-javascript-project
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-04T16:58:17Z
+- **Line:** trunk
+- **Element:** trunk:task-001-initialise-the-javascript-project
+- **Reason:** blocked (run task-001-initialise-the-javascript-project/red/4): runner home needs the bootstrap-aware tests-red binding from origin/main
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-005 --how "<what solved it>"`
+
 ## Closed
 
 <!-- runner:closed -->
