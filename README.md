@@ -5,8 +5,8 @@ A library that owns every dialogue between an application and an LLM agent, buil
 with a preset prompt, and the record of every execution tells which entry points deserve ordinary
 code, most used first.
 
-> **Status:** bootstrap. There is no code yet: the project is setting up its governance, then its
-> specification. Nothing here is ready to use.
+> **Status:** in development, towards 0.1.0. The package exports nothing yet. Nothing here is
+> ready to use.
 
 ## What it will do
 
@@ -17,6 +17,16 @@ code, most used first.
   application.
 - The answer is **validated** against the call's schema before the application sees it.
 - Every execution is **recorded locally**, so the most used calls can be replaced by code first.
+
+## Development
+
+Node.js 22.12.0 or later. Install the locked dependencies with `npm ci --ignore-scripts`.
+
+| Command | Does |
+|---|---|
+| `npm test` | generates the declarations, runs the tests, then the type check |
+| `npm run typecheck` | checks the JSDoc types of `src/` with TypeScript, writing nothing |
+| `npm run build:types` | writes the declaration files into `types/` (generated, never committed) |
 
 ## Documents
 

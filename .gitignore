@@ -1,3 +1,5 @@
 node_modules/
+# Generated from the JSDoc by `npm run build:types`.
+types/
 # The runner's machine paths and setup (docs/setup.md): never committed.
 config/runner.local.yaml

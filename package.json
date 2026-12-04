@@ -8,11 +8,34 @@
   "engines": {
     "node": ">=22.12.0"
   },
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "types": "./types/index.d.ts",
+  "files": [
+    "src/",
+    "schemas/",
+    "types/",
+    "LICENSE",
+    "README.md"
+  ],
   "scripts": {
+    "test": "npm run build:types && node --test \"test/**/*.test.js\" \"scripts/**/*.test.mjs\" && npm run typecheck",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:types": "tsc -p tsconfig.json --declaration --emitDeclarationOnly --noEmit false --outDir types",
+    "prepack": "npm run build:types",
     "test:runner": "node --test scripts/runner/runner.test.mjs",
     "test:checks": "node --test \"scripts/checks/*.test.mjs\""
   },
   "devDependencies": {
+    "typescript": "7.0.2",
     "wingfoil": "0.3.2"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "yaml": "2.9.1"
   }
 }
