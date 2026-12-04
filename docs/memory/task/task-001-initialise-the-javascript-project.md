@@ -102,6 +102,26 @@ Developer (Claude Sonnet). Wrote the Design and pulled the task; no code and no 
   `needs` is `[]` (its frontmatter).
 - The move to `in-progress` is the `memory submit` commit that holds this entry.
 
+### red
+
+Tester (Codex). Added `test/project.test.js` in commit `9cfe173` on the task branch from the
+Acceptance and Cases of `trunk:task-001-initialise-the-javascript-project` and
+`trunk:spec-001-dfd-llm-library-specification` § 2.1–2.3. The skeleton test characterizes the existing
+package fields, maintainer scripts and licence. The six red-first tests cover the dependency pins
+and lockfile, publication fields, ignore rules, README commands, packaged declarations, and the
+type and test scripts. The script test uses a temporary project with valid JavaScript and then a
+type error. The pack test uses a temporary npm cache.
+
+- `npx --no-install wingfoil --version` → `0.3.2`. `npx --no-install wingfoil workflow next sw-life-cycle-1-plan`
+  selected `dev-loop.red@task:task-001-initialise-the-javascript-project`.
+- `npm test` in `<worktree>` → exit 1, missing `test` script.
+- `npm test` in a temporary npm package whose `test` script selected `<worktree>/test/project.test.js`
+  → exit 1, 1 passed and 6 failed. The failures reported missing runtime dependency pins, the
+  declaration entry, the `types/` ignore rule, README commands, the packed declaration metadata,
+  and `tsconfig.json`. The assertions after those failures still need to run against green.
+  The temporary package was removed after the run.
+- `git diff --cached --check` in `<worktree>` → exit 0 before the test commit.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
