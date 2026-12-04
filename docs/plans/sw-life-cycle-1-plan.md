@@ -55,3 +55,27 @@ status: active
   in both `resume-unknown.json`); no file under `docs/memory/` before the step.
 - Handoff: the approver rules the tech-spec in `specification.approve`; a reject returns to
   `specification.specify`.
+
+### delivery.plan-release
+
+- Product-owner (Claude Opus, `claude-opus-5-5`), 2026-12-04, after the approver approved
+  `specification.approve` (run `sw-life-cycle-1-plan/specify/1`). From the plan of releases of the
+  approved inception (`docs/inception.md` § 5, kept unrefined) wrote the release-line
+  `trunk:rl-trunk` (`version: trunk`), moved to `active`, and the five releases on it, each with
+  `kind: trunk` and `scope` equal to its `version`, Scope citing its use cases, stories,
+  specification sections and `docs/bootstrap/requirements.md` § 12 Acceptance:
+  `trunk:rel-0.1.0` `in-development`; `trunk:rel-0.2.0`, `trunk:rel-0.3.0`, `trunk:rel-0.4.0`,
+  `trunk:rel-1.0.0` `planning` (`docs/pack-deviations.md` D5).
+- Evidence: `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` → next step
+  `delivery.plan-release`, actions `memory.add(type: release-line)`, `memory.add(type: release)`,
+  `memory.submit`; `git var GIT_AUTHOR_IDENT` → `Claude Opus <noreply@anthropic.com>`;
+  `npx --no-install wingfoil memory add --type release-line --title trunk --set version=trunk
+  --workflow sw-life-cycle-1-plan --step delivery.plan-release` → `rl-trunk` (commit `bdc5420`),
+  two `memory submit rl-trunk` → `draft → planning → active` (`2988783`, `4d58693`);
+  `memory add --type release … --set version=<v> --set release-line=rl-trunk --workflow
+  sw-life-cycle-1-plan --step delivery.plan-release` for 0.1.0, 0.2.0, 0.3.0, 0.4.0, 1.0.0
+  (`ef1cac1` … `0c1a3fc`); `memory submit` → `rel-0.1.0` `draft → planning → in-development`
+  (`b458a96`, `f33d39b`), the other four `draft → planning` (`4f47086` … `e832b88`); afterwards
+  `workflow next sw-life-cycle-1-plan` → next step `scope.write-tasks@release:rel-0.1.0`.
+- Handoff: none for the approver (release-lines and releases move without the approver); next
+  `release-flow` › `scope` of `trunk:rel-0.1.0`.
