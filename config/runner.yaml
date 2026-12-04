@@ -119,3 +119,6 @@ lines:
       high: codex-sol
       intermediate: codex-terra
     weekly_token_budget: 25000000
+
+phases:
+  raising: [dev-loop.green, dev-loop.refactor, dev-loop.review]
