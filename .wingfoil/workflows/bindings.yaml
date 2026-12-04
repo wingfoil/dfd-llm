@@ -3,10 +3,11 @@
 # repository root after the step, and a non-zero exit rejects the step. The scripts are in
 # scripts/checks/; runner-manifest is the runner's own.
 format: 1
-version: 1
+version: 2
 checks:
+  # The project's own, which also judges the task that creates the test script (D15).
   tests-red:
-    run: [node, scripts/checks/tests.mjs, --expect, red]
+    run: [node, scripts/checks/tests-red.mjs]
     severity: reject
   tests-green:
     run: [node, scripts/checks/tests.mjs, --expect, green]

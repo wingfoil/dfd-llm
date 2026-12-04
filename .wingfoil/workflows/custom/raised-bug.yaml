@@ -1,10 +1,11 @@
 format: 1
-# What a task raised as a bug is settled before the work goes on (docs/pack-deviations.md D4).
+# A bug a task raised is opened and triaged here; the runner's own hold on a step that answered
+# `blocked` on a bug lasts until the bug is resolved or closed (docs/pack-deviations.md D4, D16).
 name: raised-bug
 kind: sub
 element: task
-description: "Every bug the task raised is settled"
-version: 1
+description: "Each bug the task raised is opened and triaged; the runner holds a step that answered blocked on a bug until the bug is resolved or closed"
+version: 2
 phases:
   - name: each-bug
     description: "One pass per bug whose origin is this task."

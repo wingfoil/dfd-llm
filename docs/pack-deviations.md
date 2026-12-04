@@ -1,9 +1,10 @@
 # Pack deviations
 
-**Version:** 1.0 · **Date:** 2026-12-03 · **Source:** `docs/bootstrap/bootstrap.md` § 4–§ 10; the
+**Version:** 1.1 · **Date:** 2026-12-04 · **Source:** `docs/bootstrap/bootstrap.md` § 4–§ 10; the
 composition of `base@2.1.0` + `software@1.1.0` + `methodology/kanban@1.1.0` with the reference
 composer of [wingfoil-templates](https://github.com/wingfoil/wingfoil-templates), on WingFoil
-`0.3.2`
+`0.3.2`; D15, D16 and the change of D7:
+`trunk:dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script`
 
 Every way this project's configuration differs from the three packs, kept for the approver to
 carry to WingFoil and its templates. Each entry names what the pack ships, what the project does
@@ -28,7 +29,7 @@ the common runner's (`runner-1.2.14`, `adapters/`), copied as they are.
 | D4 | `methodology/kanban` (`work-item.yaml`) | `work-item` is replaced by `dev-loop`: the task waits in backlog until its `needs` are closed (`needed`, `need-closed`), then start, red (tester), the holds on what red raised (`raised-*`, `origin-adr`, `origin-decision-log`), green, refactor, review, done; `mode: fresh` and `distinct_from` on red, green and review; a review reject goes back to green; every step's Execution Notes are checked. | `workflows/custom/dev-loop.yaml`, `needed.yaml`, `need-closed.yaml`, `raised-adr.yaml`, `raised-decision-log.yaml`, `raised-bug.yaml`, `origin-adr.yaml`, `origin-decision-log.yaml` | Test first, separate sessions and agents, no approver on a task (§ 4, § 9 rules 4, 7, 8, 13, § 10). |
 | D5 | `methodology/kanban` (`delivery.yaml`, `release-flow.yaml`) | `delivery`'s `plan-release` writes `rl-trunk` and every release of the approved plan at once, the first `in-development` and the others `planning`. `release-flow` runs `scope` (the project's own sub: the tasks, then the plan of the triaged bugs), the work filtered on the release's `scope`, the release, the retrospective, and a last phase `next-release` that opens the next planned release. | `workflows/custom/delivery.yaml`, `release-flow.yaml`, `scope.yaml` | One line, one release in development at a time, the next opened only after the previous one is released and its retrospective captured (§ 5); the common runner opens a planned release by itself only on a line other than the trunk. |
 | D6 | `software` (`memory.yaml`, `release`) | Release fields `kind` (always `trunk`) and `scope` required; `work` filters tasks on `release: '{release.scope}'`. | `.wingfoil/memory.yaml`, `memory/templates/custom/release.md` | Version and scope (§ 5); the same filter as every project that runs the common runner. |
-| D7 | `software` (`release-submit.yaml`) | `pre-release-checks` binds `tests-green`, `governance-valid`, `runner-manifest` and `bugs-planned` (severity `reject`); `dev-loop` binds `start-state-only` on start, `tests-red` on red, `tests-green` and `red-tests-untouched` on green and refactor, `execution-notes-<step>` on red, green, refactor and review, `commit-trailers` on red, green and refactor; `tag-annotated` on `tag`. The runner runs them; the scripts are in `scripts/checks/`. | `workflows/custom/release-submit.yaml`, `dev-loop.yaml`, `release-publishing.yaml`, `workflows/bindings.yaml` | WingFoil `0.3.2` validates and shows bindings but runs none (§ 7, § 9). |
+| D7 | `software` (`release-submit.yaml`) | `pre-release-checks` binds `tests-green`, `governance-valid`, `runner-manifest` and `bugs-planned` (severity `reject`); `dev-loop` binds `start-state-only` on start, `tests-red` on red, `tests-green` and `red-tests-untouched` on green and refactor, `execution-notes-<step>` on red, green, refactor and review, `commit-trailers` on red, green and refactor; `tag-annotated` on `tag`. The runner runs them; the scripts are in `scripts/checks/`, and `tests-red` is the project's own (D15). | `workflows/custom/release-submit.yaml`, `dev-loop.yaml`, `release-publishing.yaml`, `workflows/bindings.yaml` | WingFoil `0.3.2` validates and shows bindings but runs none (§ 7, § 9). |
 | D8 | `base`, `software` (templates) | The templates declare every field a workflow filter or token reads (`task`: `id`, `release`, `needs`, `tags`; `release`: `kind`, `scope`; `bug`: `origin`, `release`; `adr`, `decision-log`: `origin`), and keep the packs' optional fields. | `memory/templates/custom/` | § 10: otherwise a filter reads a field no template declares. |
 | D9 | — | The project's own main `weekly-report`, started by the runner once a week, with no `produces`. | `workflows/custom/weekly-report.yaml` | Weekly report (§ 7); its path depends on the week. |
 | D10 | `base` (`memory.yaml`, `release-line`) | `release-line` is amendable and has no gate on `planning`. | `.wingfoil/memory.yaml` | The plan can change through an approved decision-log; the plan of releases is in the approved inception (§ 6, § 10). |
@@ -36,6 +37,8 @@ the common runner's (`runner-1.2.14`, `adapters/`), copied as they are.
 | D12 | `base` (`retrospective.yaml`, `governance-evolution.yaml`) | `governance-evolution`'s `apply` has no `produces` (the pack names `.wingfoil/` and `AGENTS.md`) and is the facilitator's `agent.execute`; its `assess` reads the captured retrospectives, `propose` rules each of their points, and a last phase `close-retrospectives` moves them to `applied`. | `workflows/custom/governance-evolution.yaml` | A `produces` names a file or an element, never a directory (§ 9 rule 1); the retrospective's points reach the approver together (§ 6). |
 | D13 | `base` (`memory.yaml`; `retrospective.yaml`) | A new Memory type `retrospective` (`draft → captured → applied`, no gates; required `release`; path `docs/memory/retrospective/{id}.md`, id `retro-{n}-{slug}`). The retrospective workflow has no `additional-points` checkpoint, no decision-log and no `approve`: `explore` creates the element and writes its Inventory, `capture` adds the points (`R1`, `R2`, …) and moves it to `captured`. | `.wingfoil/memory.yaml`, `memory/templates/custom/retrospective.md`, `workflows/custom/retrospective.yaml` | The retrospective is a report with no gate, still a citable element with a state (§ 6, § 9 rule 12, § 10). |
 | D14 | `base`, `software`, `methodology/kanban` (the generated region of `AGENTS.md`) | The region is adapted to D1–D13: `delivery` and `release-flow` as D5, the three agent entries, the bug triage without a gate, one release approval, `dev-loop` as the item's flow, the `release` field holding the scope. | `AGENTS.md` | The region as composed describes `work-item`, the approval at `publish` and one agent, which this configuration does not run. |
+| D15 | — (the common runner's `scripts/checks/tests.mjs`) | `tests-red` is bound to `scripts/checks/tests-red.mjs`, not to `tests.mjs --expect red`. With `scripts.test` in `package.json` it runs `tests.mjs --expect red`; without it, `node --test` over `test/**/*.test.js` through `npm exec`, where a non-zero exit passes, whatever its cause, and exit 0 or no matching file rejects. `tests-green` is unchanged. | `workflows/bindings.yaml`, `scripts/checks/tests-red.mjs`, `tests-red.test.mjs` | The task that creates the `test` script creates it in green, so the common check cannot pass its red; the common runner's files stay unchanged (`runner-manifest`). |
+| D16 | `methodology/kanban` (`work-item.yaml`, as replaced by D4) | Only `green`, `refactor` and `review` are held on what they raise (`phases.raising`; the runner's default is every step of `dev-loop`). A `blocked` answer of `start`, `red` or `done` opens a `blocked` notice, and whoever reads it raises what is needed. The description of `raised-bug` says what runs. | `config/runner.yaml`, `workflows/custom/raised-bug.yaml` | `raised-*` come after `start` and `red` in `dev-loop`, so a hold on what those steps raised could not end and opened no notice. |
 
 ## For WingFoil and its templates
 
@@ -44,3 +47,14 @@ the common runner's (`runner-1.2.14`, `adapters/`), copied as they are.
   `in-development`, which opens it before the previous one is released (D5).
 - `governance-evolution` and `retrospective` name directories in `produces` (D12).
 - The composer names one agent and assigns no role `tech-lead` or `tester` (D11).
+- Common runner (`1.2.14`): `tests-red` cannot pass the task that creates the project's `test`
+  script (D15). Reproduce: `node scripts/checks/tests.mjs --expect red` where `package.json` has no
+  `scripts.test`. Observed in run `task-001-initialise-the-javascript-project/red/1`
+  (`docs/runs/task-001-initialise-the-javascript-project.jsonl`).
+- Common runner (`1.2.14`): a hold on an element that no step on the frontier can move should open a
+  notice (D16). Read from the code, not run: `scripts/runner/run.mjs` lines 1736–1738 set the hold,
+  and line 1788 opens a `blocked` notice only when nothing holds.
+- WingFoil `0.3.2` with D4's `dev-loop`: a `raised-*` phase (`iterate_over`) counts as complete once
+  a later phase is complete, so `workflow next` does not return to it for an element raised by
+  `refactor` or `review`, which D16 still holds. Read from
+  `node_modules/wingfoil/dist/workflow/deduce.js` lines 517–550, not run.
