@@ -138,6 +138,25 @@ The worktree stayed at `9cfe173`.
   `.wingfoil/workflows/bindings.yaml` lines 9–11 under
   `trunk:dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script` (P1).
 
+### red (runner home binding)
+
+Tester (Codex). Re-ran the committed acceptance suite for
+`trunk:task-001-initialise-the-javascript-project` at `9cfe173`.
+
+- `npx --no-install wingfoil --version` → `0.3.2`. `npx --no-install wingfoil workflow next sw-life-cycle-1-plan`
+  selected `dev-loop.red@task:task-001-initialise-the-javascript-project`, with `record` evidence pending.
+- `npm test` in `<worktree>` → exit 1, missing `test` script.
+- `npm run test -- <worktree>/test/project.test.js` in a temporary npm package → exit 1,
+  1 passed and 6 failed with `ERR_ASSERTION`. The failures covered dependency pins, the
+  declaration entry, the `types/` ignore rule, README commands, the packed declaration metadata,
+  and `tsconfig.json`. The temporary package was removed after the run.
+- `sed -n '1,16p' <runner home>/.wingfoil/workflows/bindings.yaml` showed version 1 bound
+  to `scripts/checks/tests.mjs --expect red`. The same read in `<trunk checkout>` showed version 2
+  bound to `scripts/checks/tests-red.mjs`, as `trunk:dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script`
+  requires. `docs/runs/task-001-initialise-the-javascript-project.jsonl`, run `red/3`, records the
+  old check rejecting the bootstrap's missing `test` script. The runner home needs the binding
+  from trunk before the step can complete.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
