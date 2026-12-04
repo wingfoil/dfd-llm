@@ -79,3 +79,33 @@ status: active
   `workflow next sw-life-cycle-1-plan` → next step `scope.write-tasks@release:rel-0.1.0`.
 - Handoff: none for the approver (release-lines and releases move without the approver); next
   `release-flow` › `scope` of `trunk:rel-0.1.0`.
+
+### scope.write-tasks@release:rel-0.1.0
+
+- Product-owner (Claude Opus, `claude-opus-5-5`), 2026-12-04. Wrote the eleven tasks of
+  `trunk:rel-0.1.0`, each `release: "0.1.0"`, from `trunk:spec-001-dfd-llm-library-specification`
+  § 2–§ 7 and § 12 (0.1.0), following its module design (§ 13), each with Context (stories, spec
+  sections, requirements), Acceptance (naming its documentation) and Cases; all submitted
+  `draft → backlog`:
+  `trunk:task-001-initialise-the-javascript-project` (`needs: []`, the only one),
+  `trunk:task-002-canonical-json-and-the-validator-factories`,
+  `trunk:task-003-the-two-stage-answer-check`, `trunk:task-004-the-configuration-and-its-form-check`,
+  `trunk:task-005-the-prompt`, `trunk:task-006-the-default-transport`,
+  `trunk:task-007-the-claude-code-adapter`,
+  `trunk:task-008-agent-availability-resolution-and-the-version-warning`,
+  `trunk:task-009-one-call-input-override-run-and-outcome`,
+  `trunk:task-010-the-client-its-errors-and-the-exports`, `trunk:task-011-the-type-test-and-the-readme`;
+  every task after task-001 needs task-001 and the tasks it builds on.
+- Evidence: `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` → next step
+  `scope.write-tasks@release:rel-0.1.0`; `git var GIT_AUTHOR_IDENT` → `Claude Opus
+  <noreply@anthropic.com>`; eleven `memory add --type task … --workflow sw-life-cycle-1-plan --step
+  scope.write-tasks@release:rel-0.1.0` (`118b853` … `50dcb41`); eleven `memory submit` → `draft →
+  backlog` (`d9f5595` … `b5e4e1a`); afterwards `workflow next sw-life-cycle-1-plan` → next step
+  `scope.plan-bugs@release:rel-0.1.0`.
+- **For the retrospective:** the inception (§ 5) says tasks 002 … 011 also need the
+  `governance-evolution` that follows task-001, but its decision-log does not exist yet, so its id
+  cannot be in their `needs` now and `need-closed` cannot hold them on it. Each task's Context says
+  so and that the id is added with `memory amend` once that decision-log exists; until then nothing
+  but that note keeps a task from starting before the change is applied.
+- Handoff: none for the approver (tasks move without the approver); next `scope` › `plan-bugs` of
+  `trunk:rel-0.1.0` (tech-lead).
