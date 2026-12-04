@@ -3,28 +3,61 @@ type: task
 format: 1
 id: task-007-the-claude-code-adapter
 title: "The Claude Code adapter"
-release: ""
-needs: []
+release: "0.1.0"
+needs: [task-001-initialise-the-javascript-project]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: draft
+status: backlog
 ---
 
 ## Context
 
-<!-- Why this task exists: the story it delivers (US-<scope>-<n>), the sections of the specification
-it implements, and the element it comes from. release: the scope of its release, or "n/a — <reason>"
-until it is planned; needs: the ids it cannot go on without, settled when it is written ([] when none). -->
+The only code that knows Claude Code's flags and output: it builds the arguments of a run and parses
+its result. 0.1.0 runs ungrouped calls only, so this task builds the new run, not persisted; the
+grouped run, the resume and the unknown-session recognition are 0.2.0 (spec § 9).
+
+- **Implements:** `trunk:spec-001-dfd-llm-library-specification` § 7.3 (Claude Code 2.1.334: the new
+  run not persisted, what each flag meets, the output), § 7.1 (the profile it meets), § 7.4 (the
+  recordings as fixtures); module design § 13 (`src/agents/claude-code.js`, guidance). Requirement
+  R-05.
+- **Story:** US-1-06 (Claude Code, no tools) (`docs/bootstrap/stories.md`).
+- **Comes from:** `trunk:rel-0.1.0`, written by `scope` › `write-tasks` of
+  `trunk:sw-life-cycle-1-plan`.
+- **Needs:** `trunk:task-001-initialise-the-javascript-project`. It also needs the
+  `governance-evolution` that follows task-001 (`docs/inception.md` § 5): its decision-log does not
+  exist yet, so its id cannot be in `needs` when this task is written; it is added with
+  `memory amend` once that decision-log exists, and the task is not started before that change is
+  applied.
 
 ## Acceptance
 
-<!-- Verifiable criteria: the command or the check, and the expected result; the documentation the
-task needs (README, design notes). -->
+- The arguments of a new run, not persisted, for model `m`, asserted exactly (spec § 7.3, § 11):
+  `-p`, `--output-format`, `json`, `--model`, `m`, `--tools`, `""`, `--setting-sources`, `""`,
+  `--strict-mcp-config`, `--no-session-persistence`, `--settings`, `{"autoMemoryEnabled":false}`
+  (each element one argument, the two empty strings included); they equal the invocation recorded in
+  `test/fixtures/claude-code/success.json`.
+- No flag that bypasses permissions, grants trust or carries a key; neither `--bare` nor
+  `--safe-mode`.
+- The parser returns: final text `result` (`null` when absent or empty), session id `session_id`
+  (`null` when absent), error flag `is_error === true` or output that is not a JSON object, tokens
+  input = `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens` (a missing
+  member counts 0), output = `output_tokens`, `null` when `usage` is absent.
+- Tests run on the recordings of `test/fixtures/claude-code/` (`success.json` unedited); a fault the
+  recordings do not show is derived from a recording or stubbed, and the test says so (spec § 7.4).
+- `npm test` → exit 0, type checks included.
+- **Documentation:** JSDoc on the adapter's exports, each flag commented with the property of § 7.1
+  it meets.
 
 ### Cases
 
-<!-- Where a behaviour has cases (inputs, flags, outcomes), one line per case and its expected
-result; "none" when the behaviour has none. -->
+- `success.json`'s standard output → its `result` as final text, its `session_id`, error flag false,
+  tokens summed from `usage`;
+- `usage` without `cache_read_input_tokens` → that member counted 0;
+- no `usage` → tokens `null`;
+- `is_error: true` → error flag true;
+- standard output not JSON, or a JSON array → error flag true, final text `null`;
+- `result` empty string → final text `null`;
+- model `opus` → `--model opus` in the arguments, nothing else changes.
 
 ## Design
 
