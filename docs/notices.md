@@ -13,10 +13,14 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-governance-evolution-1-plan-governance-evolution.approve@decision-log:dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script -->
 ### N-004 · 2026-12-04 · trunk:dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script
 
-- **Status:** open
+- **Status:** closed 2026-12-04T16:49:25Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-04T13:25:02Z
 - **Line:** trunk
@@ -26,10 +30,6 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Head:** 9b12834a
 - **Evidence:** no run recorded on this element
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-004 --reason 'Approved governance-evolution.approve@decision-log:dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script at 9b12834a: no run recorded on this element'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-specification.approve -->
 ### N-003 · 2026-12-04 · trunk:sw-life-cycle-1-plan
