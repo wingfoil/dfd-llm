@@ -109,3 +109,18 @@ status: active
   but that note keeps a task from starting before the change is applied.
 - Handoff: none for the approver (tasks move without the approver); next `scope` › `plan-bugs` of
   `trunk:rel-0.1.0` (tech-lead).
+
+### scope.plan-bugs@release:rel-0.1.0
+
+- Tech-lead (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-04. No bug to plan for `trunk:rel-0.1.0`:
+  the checkout holds no bug element, so no fix task was written, no bug was submitted to `planned`
+  and none was moved to another release.
+- Evidence: `npx --no-install wingfoil --version` → `0.3.2`; `npx --no-install wingfoil workflow
+  next sw-life-cycle-1-plan` → next step `scope.plan-bugs@release:rel-0.1.0`; `git var
+  GIT_AUTHOR_IDENT` → `Claude Sonnet <noreply@anthropic.com>`; a file search for
+  `docs/memory/bug/**/*` → no files; a content search for `^type: bug` under `docs/` → no match;
+  `git log --all --oneline -- docs/memory/bug` → no commit; `git branch -a` → `main` and
+  `origin/main` only (no fetch run).
+- Not verified here: `node scripts/checks/bugs-planned.mjs --element rel-0.1.0` and `wingfoil memory
+  list --type bug` were not permitted in this session.
+- Handoff: none for the approver; the step closes with the runner's finalize (`scope` › `plan-bugs`).
