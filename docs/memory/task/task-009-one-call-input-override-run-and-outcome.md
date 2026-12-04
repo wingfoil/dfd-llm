@@ -3,28 +3,88 @@ type: task
 format: 1
 id: task-009-one-call-input-override-run-and-outcome
 title: "One call: input, override, run and outcome"
-release: ""
-needs: []
+release: "0.1.0"
+needs: [task-001-initialise-the-javascript-project, task-003-the-two-stage-answer-check, task-004-the-configuration-and-its-form-check, task-005-the-prompt, task-006-the-default-transport, task-007-the-claude-code-adapter, task-008-agent-availability-resolution-and-the-version-warning]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: draft
+status: backlog
 ---
 
 ## Context
 
-<!-- Why this task exists: the story it delivers (US-<scope>-<n>), the sections of the specification
-it implements, and the element it comes from. release: the scope of its release, or "n/a — <reason>"
-until it is planned; needs: the ids it cannot go on without, settled when it is written ([] when none). -->
+One logical call, from its input to its outcome: the override and input checks, the agent and model,
+one agent run, the answer check, the outcome and its `meta`. In 0.1.0 a call makes at most one agent
+run: no record (0.2.0), no session (0.2.0), no retry (0.3.0); `response-invalid` and `timeout` are
+terminal (spec § 1.1, § 6.4).
+
+- **Implements:** `trunk:spec-001-dfd-llm-library-specification` § 3.2 (the override and its
+  invalid forms), § 3.4 (the outcome, `meta` without `session` and `record`, the default error
+  deep-copied), § 6.2 steps 1–4 (§ 14 S3 for the input issues), § 6.3 (through
+  `trunk:task-003-the-two-stage-answer-check`), § 6.4 "Counting" (`meta.attempts`, a preparation
+  failure is `agent-failed` with no run); module design § 13 (`src/run.js`, guidance). Requirements
+  R-02, R-04, R-06.
+- **Stories:** US-1-02 (outcome), US-1-03 (default error), US-1-07 (override)
+  (`docs/bootstrap/stories.md`).
+- **Comes from:** `trunk:rel-0.1.0`, written by `scope` › `write-tasks` of
+  `trunk:sw-life-cycle-1-plan`.
+- **Needs:** `trunk:task-001-initialise-the-javascript-project`,
+  `trunk:task-003-the-two-stage-answer-check`, `trunk:task-004-the-configuration-and-its-form-check`,
+  `trunk:task-005-the-prompt`, `trunk:task-006-the-default-transport`,
+  `trunk:task-007-the-claude-code-adapter`,
+  `trunk:task-008-agent-availability-resolution-and-the-version-warning`. It also needs the
+  `governance-evolution` that follows task-001 (`docs/inception.md` § 5): its decision-log does not
+  exist yet, so its id cannot be in `needs` when this task is written; it is added with
+  `memory amend` once that decision-log exists, and the task is not started before that change is
+  applied.
 
 ## Acceptance
 
-<!-- Verifiable criteria: the command or the check, and the expected result; the documentation the
-task needs (README, design notes). -->
+- Order: the override checked first, then `state` against `input.state` and `parameters` against
+  `input.parameters`; any defect is `input-invalid`, all issues of both sorted as § 5.2, no transport
+  call, `meta.agent` and `meta.model` `null`, `meta.attempts` 0.
+- Then the agent and model resolved (§ 7.2); not available is `agent-unavailable` with `meta.reason`
+  `not-found` or `no-version`, the resolved agent and model in `meta`, no agent run.
+- One run: the prompt of § 6.1 on standard input, the adapter's arguments, the call's timeout
+  (`options.timeout-ms`, else `defaults.timeout-ms`, else 120000), a new empty temporary directory
+  removed afterwards.
+- Codes: `ok` and `call-error` from a valid answer; `agent-failed` for a non-zero exit, no final
+  text, an adapter error flag or a failed preparation (`meta.reason` in English); `timeout`;
+  `response-invalid` with `meta.issues`. Failures carry the call's `error.default`, deep-copied.
+- `meta`: `callId`, `configVersion`, `agent`, `model`, `attempts` (0 or 1 in 0.1.0), `durationMs`
+  from the injected clock, `tokens` (`null` when not reported); no `session`, no `record`.
+- The override does not change the prompt; a valid override runs the named agent and model, the
+  invocation asserted (spec § 11).
+- Tests go through the transport seam with the Claude Code recordings or derived faults (said in
+  the test); every outcome code of § 3.4 has a test.
+- `npm test` → exit 0, type checks included; the library prints nothing.
+- **Documentation:** JSDoc on every export and on the `Outcome` and `Meta` types; no README change.
 
 ### Cases
 
-<!-- Where a behaviour has cases (inputs, flags, outcomes), one line per case and its expected
-result; "none" when the behaviour has none. -->
+- a valid input, the recorded success → `ok`, `result` and `state` the answer's, `attempts` 1,
+  tokens from `usage`;
+- the agent answers `{"ok":false,"error":{…}}` valid → `call-error`, `error` the agent's;
+- the agent answers prose → `response-invalid`, `json-invalid` at `""`, the default error, one run;
+- `state` failing `input.state` → `input-invalid`, issue `form-invalid` at `/state/…`, `file` `""`;
+- `state` and `parameters` both failing → both sets of issues, sorted;
+- override `null`, `[]`, `"x"` → `input-invalid`, `form-invalid` at `""`;
+- override `{ "agent": "codex", "extra": 1 }` → `form-invalid` at `/extra` (and `agent-unknown` if
+  `codex` is not configured);
+- override `{ "model": 3 }` → `form-invalid` at `/model`;
+- override `{ "agent": "nope" }` → `agent-unknown` at `/agent`;
+- override `{ "model": "nope" }` → `model-unknown` at `/model`;
+- an invalid override and an invalid `state` → the issues of both, sorted;
+- override `{ "model": "opus" }` valid → the invocation has `--model opus`, same prompt bytes;
+- the call names a model, the first configured agent unavailable → `agent-unavailable`, no
+  transport call;
+- the same call naming no model → runs on the first available agent;
+- probe `not-found` / `no-version` → `agent-unavailable` with that `meta.reason`;
+- the agent exits 1 → `agent-failed`; exits 0 with `result` empty → `agent-failed`;
+- the transport times out → `timeout`, `attempts` 1;
+- the temporary directory cannot be created → `agent-failed`, `attempts` 0;
+- the default error mutated by the caller after the outcome → the next outcome's default error is
+  unchanged (deep copy);
+- a call resolving to Codex in 0.1.0 → `agent-unavailable`, `meta.reason` `not-found`.
 
 ## Design
 
