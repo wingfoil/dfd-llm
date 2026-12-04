@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: []
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: backlog
+status: in-progress
 ---
 
 ## Context
@@ -65,11 +65,42 @@ with no `needs` (directive `release-conventions`).
 
 <!-- Filled at the start of the work. -->
 
+The contracts (dependencies, publication fields, layout, scripts) are fixed by
+`trunk:spec-001-dfd-llm-library-specification` § 2.1–2.3, so no ADR is raised (directive
+`adr-bounds`). The choices below have one sensible answer. What they say about TypeScript 7.0.2 and
+npm is **unverified**: green checks it by running it.
+
+- **`src/index.js`** is the only source file. The task adds no public function: the names of spec § 3
+  come with the tasks that implement them (`trunk:task-010-the-client-its-errors-and-the-exports`).
+  The module carries a JSDoc header and an empty export.
+- **`tsconfig.json`:** `module` and `moduleResolution` `nodenext`, `rootDir` `src`, `include`
+  `["src"]`, and `allowJs`, `checkJs`, `strict`, `noEmit`.
+- **`build:types`** reads the same `tsconfig.json` and overrides `noEmit` on the command line, so that
+  declarations are emitted under `types/`. The entry declaration is expected at `types/index.d.ts`,
+  named by `types` and by `exports["."].types`; `exports["."].default` is `./src/index.js`.
+- **The pack test** lives under `test/` as `*.test.js`, reads `types` from `package.json` instead of
+  repeating the path, and gives `npm pack` a temporary cache, as the rehearsal does (directive
+  `release-conventions`).
+- **Dependencies** are added with `npm install --save-exact --ignore-scripts` (directive `runner`).
+- **`files`** holds `schemas/` although the directory only appears with the task that implements spec
+  § 4.
+
 ## Execution Notes
 
 <!-- Every dev-loop step adds its own entry, a heading that starts with the step's name
 (`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
 check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
+
+### start
+
+Developer (Claude Sonnet). Wrote the Design and pulled the task; no code and no change to
+`package.json` or `package-lock.json`.
+
+- `npx --no-install wingfoil --version` → `0.3.2`.
+- `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` → next step
+  `dev-loop.start@task:task-001-initialise-the-javascript-project`, status `backlog`; the task's
+  `needs` is `[]` (its frontmatter).
+- The move to `in-progress` is the `memory submit` commit that holds this entry.
 
 ### For the retrospective
 
