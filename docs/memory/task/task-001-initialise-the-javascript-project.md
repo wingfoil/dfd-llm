@@ -157,6 +157,24 @@ Tester (Codex). Re-ran the committed acceptance suite for
   old check rejecting the bootstrap's missing `test` script. The runner home needs the binding
   from trunk before the step can complete.
 
+### red (N-005 retry)
+
+Tester (Codex). Re-ran the acceptance suite for `trunk:task-001-initialise-the-javascript-project`
+from `9cfe173` after the approver closed N-005. `git log -1 --format=%h%n%B` in `<worktree>`
+showed `9cfe173` with the test commit's trailers.
+
+- `npx --no-install wingfoil --version` → `0.3.2`. `npx --no-install wingfoil workflow next sw-life-cycle-1-plan`
+  selected `dev-loop.red@task:task-001-initialise-the-javascript-project` with `record` evidence pending.
+- `sed -n '1,22p' <runner home>/.wingfoil/workflows/bindings.yaml` and the same read in
+  `<trunk checkout>` showed version 2 binding `tests-red` to `scripts/checks/tests-red.mjs`, as
+  approved in `trunk:dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script` (P1).
+- `npm test` in `<worktree>` → exit 1, missing `test` script.
+- `npm run test -- <worktree>/test/project.test.js` in a temporary npm package → exit 1,
+  1 passed and 6 failed, all with `ERR_ASSERTION`. The failures were the missing runtime dependency
+  pins, declaration entry path, `types/` ignore rule, README test command, `types` field after
+  packing, and `tsconfig.json`. Assertions after those failures remain unverified.
+- `rmdir <temporary npm package>` → exit 0 after its temporary `package.json` was removed.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
