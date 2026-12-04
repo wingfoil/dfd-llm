@@ -9,7 +9,7 @@ scope: "0.1.0"
 backlog_committed:     # optional — the count of the release's tasks when its backlog was committed; the baseline later additions are counted against
 waves: []              # optional — the release's wave keys, e.g. [w0]; a later wave is appended when the previous one is re-planned
 id: rel-0.1.0
-status: planning
+status: in-development
 ---
 
 ## Scope
