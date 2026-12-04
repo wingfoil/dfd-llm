@@ -7,7 +7,7 @@ contributor: ""        # optional — who originated this contribution, if not t
 credit: ""             # optional — free-text credit note
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
 id: dl-001-judge-the-bootstrap-red-step-without-an-npm-test-script
-status: in-discussion
+status: ready
 ---
 
 ## Context
