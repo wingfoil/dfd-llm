@@ -175,6 +175,38 @@ showed `9cfe173` with the test commit's trailers.
   packing, and `tsconfig.json`. Assertions after those failures remain unverified.
 - `rmdir <temporary npm package>` → exit 0 after its temporary `package.json` was removed.
 
+### green
+
+Developer (Claude Sonnet). **Not complete:** one red test is faulty, raised as
+`trunk:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context`.
+The implementation is commit `2140f8a` on the task branch; `test/` is not touched.
+**`package.json` and `package-lock.json` changed** (directive `runner`).
+
+- `npx --no-install wingfoil --version` → `0.3.2`. `npx --no-install wingfoil workflow next sw-life-cycle-1-plan`
+  in `<trunk checkout>` selected `dev-loop.green@task:task-001-initialise-the-javascript-project`.
+- `npm install --save-exact --ignore-scripts yaml@2.9.1 ajv@8.20.0` → added 1 package, audited 101,
+  `found 0 vulnerabilities`.
+- `npm install --save-exact --ignore-scripts --save-dev typescript@7.0.2` → added 2 packages,
+  audited 103, `found 0 vulnerabilities`.
+- **Audit:** the result above is the audit that `npm install` runs. A separate `npm audit` was
+  refused by the headless permissions, so it was not run.
+- Added the publication fields and the scripts `test`, `typecheck`, `build:types`, `prepack` to
+  `package.json`; wrote `tsconfig.json` and `src/index.js` (JSDoc, empty export); added `types/` to
+  `.gitignore`; added the Development commands to `README.md`. `LICENSE` is unchanged.
+- `npm test` → exit 1: 167 tests, 166 pass, 1 fails (`test/project.test.js:143`). The runner's and
+  the checks' tests are among the passing ones, and so is the pack test.
+- The same with `env -u NODE_TEST_CONTEXT` temporarily before `node --test` in the `test` script →
+  exit 0, 167 pass, the type-error assertions of that test included. Reverted.
+- `npm run typecheck` → exit 0. `git status --porcelain` after the `npm test` runs listed nothing
+  under `types/`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
+
+- `@types/node` is not a dependency of the project. With a temporary `src/probe.js` importing
+  `node:os`, `npm run typecheck` failed with `TS2591: Cannot find name 'node:os'` (the file was then
+  removed). The first task whose source imports a Node.js module will meet this;
+  `trunk:spec-001-dfd-llm-library-specification` § 2.1 names `typescript` as the development
+  dependency and does not name `@types/node`.
+- The headless permissions have no `npm audit`, which a task's Acceptance can ask for.
