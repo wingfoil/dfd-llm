@@ -5,8 +5,9 @@ A library that owns every dialogue between an application and an LLM agent, buil
 with a preset prompt, and the record of every execution tells which entry points deserve ordinary
 code, most used first.
 
-> **Status:** in development, towards 0.1.0. The package exports nothing yet. Nothing here is
-> ready to use.
+> **Status:** in development, towards 0.1.0. The package declares the public names of 0.1.0, but
+> `createClient` and `checkConfig` are not implemented and the schema files are not shipped yet.
+> Nothing here is ready to use.
 
 ## What it will do
 
