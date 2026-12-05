@@ -8,7 +8,7 @@ name: dev-loop
 kind: sub
 element: task
 description: "One task: its needs, start, red, green, refactor, review, done"
-version: 1
+version: 2
 phases:
   - name: needed
     description: "Hold the task in backlog until every one of its needs is closed."
@@ -69,7 +69,7 @@ phases:
       cases, raise a decision-log asking the approver to establish the cases instead.
     role: reviewer
     mode: fresh
-    distinct_from: [red, green, refactor]
+    distinct_from: [green, refactor]
     actions:
       - agent.execute
     checks:
