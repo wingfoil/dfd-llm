@@ -199,6 +199,28 @@ check execution-notes refuses red, green, refactor or review without a non-empty
 - The Context's sentence that the decision-log "does not exist yet" is out of date; the `needs` and
   Acceptance carry the change.
 
+### red
+
+Tester (Codex, `gpt-6.2-sol`), 2026-12-05. Commit `25b36ac` on
+`trunk/task-006-the-default-transport` adds the red tests for
+`trunk:task-006-the-default-transport`. The tests use `process.execPath` and the local fixture
+`test/fixtures/transport-agent.js`.
+
+- `test/transport.test.js` covers standard input and EOF, literal arguments, environment
+  inheritance, exit codes and captured output, early stdin closure, process-group timeouts,
+  descendant termination, spawn errors, run directory cleanup, and library silence. The test for
+  `SIGKILL` sets a test-only grace period of 250 ms.
+- `test/project.test.js` checks that `@types/node` is pinned to an exact major 22 version in the
+  development dependencies and lockfile.
+- `npx --no-install wingfoil --version` reported `0.3.2`. In <trunk checkout>,
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this red step as ready
+  with `record` evidence pending.
+- `npm test` in <worktree> built declarations and exited 1 with 172 passing tests and two failures.
+  The `@types/node` pin assertion failed because the dependency is absent. The transport suite
+  failed to load with `ERR_MODULE_NOT_FOUND` for `src/transport.js`. The eight transport test
+  bodies and the final typecheck remain to run in green.
+- `git diff --cached --check` in <worktree> exited 0 before the test commit.
+
 ### For the retrospective
 
 - N-012 was closed as solved while the change it names was not on `main`; this cost one more run of
