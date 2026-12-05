@@ -69,6 +69,8 @@ roles:
   facilitator: intermediate
 permissions:
   extra:
+    - Bash(npm pack --dry-run:*)
+    - Bash(node scripts/checks/governance-valid.mjs:*)
     - Bash(npm ci:*)
     - Bash(npm test:*)
     - Bash(node --test:*)
@@ -77,6 +79,8 @@ permissions:
     - Bash(npx wingfoil:*)
   extra_by_role:
     developer:
+      - Bash(npm audit)
+      - Bash(npm audit --json)
       - Bash(npm install --save-exact --ignore-scripts:*)
   sources_read_only: [reviewer, qa, tester]
   read_deny:
