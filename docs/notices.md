@@ -13,20 +13,6 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-governance-evolution-1-2-plan-governance-evolution.approve@decision-log:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says -->
-### N-009 · 2026-12-05 · trunk:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-05T11:16:45Z
-- **Line:** trunk
-- **Element:** trunk:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says
-- **Reason:** governance-evolution.approve@decision-log:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says waits for the approver
-- **Ready:** yes
-- **Head:** bacbfc90
-- **Evidence:** no run recorded on this element
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-009 --reason 'Approved governance-evolution.approve@decision-log:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says at bacbfc90: no run recorded on this element'`
-
 <!-- key:distinct-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-001-initialise-the-javascript-project -->
 ### N-008 · 2026-12-05 · trunk:task-001-initialise-the-javascript-project
 
@@ -41,6 +27,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-governance-evolution-1-2-plan-governance-evolution.approve@decision-log:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says -->
+### N-009 · 2026-12-05 · trunk:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says
+
+- **Status:** closed 2026-12-05T11:43:45Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-05T11:16:45Z
+- **Line:** trunk
+- **Element:** trunk:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says
+- **Reason:** governance-evolution.approve@decision-log:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says waits for the approver
+- **Ready:** yes
+- **Head:** bacbfc90
+- **Evidence:** no run recorded on this element
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-009 --reason 'Approved governance-evolution.approve@decision-log:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says at bacbfc90: no run recorded on this element'`
 
 <!-- key:failure-trunk-git_fetch_-q_origin_ssh_Could_not_resolve_hostname_github. -->
 ### N-007 · 2026-12-05 · trunk:runner
