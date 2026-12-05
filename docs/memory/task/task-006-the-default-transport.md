@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: backlog
+status: in-progress
 ---
 
 ## Context
@@ -64,6 +64,71 @@ agents through the seam `(invocation) => Promise<TransportResult>`, so tests inj
 
 <!-- Filled at the start of the work. -->
 
+One module, `src/transport.js`, as `trunk:spec-001-dfd-llm-library-specification` § 13 cuts it. It
+imports `node:` modules only, and `src/index.js` does not export it (wiring it to `options.transport`
+belongs to the client's task). The invocation and `TransportResult` are fixed by § 7.1; the names
+below are internal, no contract, and are what red and green meet on, so no ADR is raised for them
+(directive `adr-bounds`). What this says about Node.js behaviour is **unverified**: green checks it by
+running it.
+
+### Names
+
+| Export | Is |
+|---|---|
+| `defaultTransport(invocation)` | `createTransport()` with its defaults: the transport of § 7.1 |
+| `createTransport({ killGraceMs = 5000 } = {})` | returns a transport `(invocation) => Promise<TransportResult>`; `killGraceMs` is the time between `SIGTERM` and `SIGKILL`, set short only by tests |
+| `withRunDirectory(use)` | creates a directory with `mkdtemp` under `os.tmpdir()` (prefix `dfd-llm-`), returns what `await use(directory)` returns or rejects with what it rejects with, and removes the directory and its content in both cases |
+
+JSDoc typedefs `Invocation`, `TransportResult` and `Transport`, without any Node.js type.
+
+### The process
+
+- `spawn(executable, args, { cwd, shell: false, detached: true })` with the three streams piped;
+  `detached` gives the child its own process group. No `env` option: the child inherits the
+  environment, and the module never reads or writes it. `agent` is not used by this transport.
+- `stdin` is written as UTF-8 and the stream closed. A child that exits without reading it (`EPIPE`)
+  does not reject.
+- `stdout` and `stderr` are collected as bytes and decoded as UTF-8 once, at the end, so a character
+  split between two chunks stays whole.
+- A spawn that fails (executable or `cwd` not there, no permission) rejects with Node.js's error.
+  Every process that started resolves; `exitCode` is `null` when a signal ended it.
+- Nothing is printed on any path (§ 2.1).
+
+### Timeout
+
+- After `timeoutMs`: `timedOut` becomes `true` and `SIGTERM` goes to the group
+  (`process.kill(-pid, …)`; a group already gone is not an error). `killGraceMs` later `SIGKILL` goes
+  to the group if any of it is still alive.
+- The end of the direct child does not cancel the `SIGKILL`: a descendant that ignores `SIGTERM` is
+  still killed. After a timeout the promise resolves only once the group is gone or has been sent
+  `SIGKILL`.
+- After `SIGKILL` the transport closes its ends of the pipes, so a descendant that left the group and
+  holds them cannot keep the promise pending.
+- A child that exits by itself while a descendant still holds a pipe is not finished: it ends at the
+  timeout, with `timedOut: true`.
+- Both timers are cleared once the promise settles.
+
+### The run directory
+
+The transport takes `cwd` from the invocation and creates no directory: the caller wraps each run in
+`withRunDirectory` (§ 6.2 step 3). A directory that cannot be created rejects before `use` is called
+(§ 6.4, preparation failure). A removal that fails is ignored, so it never replaces the run's result
+or error; the specification does not say what happens then.
+
+### `@types/node`
+
+Green adds it (Acceptance, `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`
+P6): `npm audit`, then `npm install --save-exact --ignore-scripts` of a version of major 22, and
+the three checks the Acceptance names. The comment and cast on `import.meta.dirname` in
+`src/index.js` say the package is not a dependency, so green updates them. An ADR is raised only if
+the published declarations refer to Node.js types.
+
+### Tests
+
+`test/transport.test.js`, with the "agent" scripts under `test/fixtures/`, run with
+`process.execPath`. The case that ignores `SIGTERM` uses `createTransport` with a short `killGraceMs`
+and says so. The cases of a group or a child that is gone check the process ids the scripts print.
+
 ## Execution Notes
 
 <!-- Every dev-loop step adds its own entry, a heading that starts with the step's name
@@ -112,9 +177,36 @@ check execution-notes refuses red, green, refactor or review without a non-empty
   approved and applied on `main`, with its decision-log added to this task's `needs` by
   `memory amend`. If it was applied in another checkout, bring those commits to `main` here.
 
+### start (round 3, pulled)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. The block of round 2 is gone (notice
+  N-015, closed): Design is filled and the task is pulled to `in-progress` by `memory submit`. No
+  code, test, `package.json` or `package-lock.json` was changed, and no test or check was run.
+- Evidence, read before the submit in <trunk checkout> on `main` at `286ef05`:
+  - `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`
+    is `ready` and in this task's `needs`; `trunk:task-001-initialise-the-javascript-project` is
+    `done` (their files' frontmatter);
+  - its P1 and P2 are there: `.wingfoil/dna.yaml` holds `sources: [src/, schemas/, bin/]` and
+    `tests: [test/]`; `.wingfoil/workflows/bindings.yaml` binds `types`;
+  - its P3 is there: the four `project-*.md` files are in `.wingfoil/directives/custom/`;
+  - its P4 entries are in `config/runner.yaml` (a search for `npm audit` matches lines 82–83);
+  - its P6 is in the Acceptance above and in the specification's § 2.1;
+  - `npx --no-install wingfoil --version` → `0.3.2`;
+  - `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` lists
+    `dev-loop.start@task:task-006-the-default-transport`;
+  - `git rev-parse HEAD main` in <worktree> gave `286ef05…` twice: the task branch is cut from the
+    current `main`.
+- The Context's sentence that the decision-log "does not exist yet" is out of date; the `needs` and
+  Acceptance carry the change.
+
 ### For the retrospective
 
 - N-012 was closed as solved while the change it names was not on `main`; this cost one more run of
   `start`.
+- A search of `docs/bootstrap/` and the specification for `Windows`, `POSIX`, `Linux` and `macOS`
+  matched nothing: no supported platform is named, while § 7.1's process-group termination is
+  POSIX behaviour (that it does not work on Windows is **unverified**).
+- A child in its own process group would not get a terminal's interrupt sent to the application, so
+  an agent could outlive an interrupted application (**unverified**, not run).
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
