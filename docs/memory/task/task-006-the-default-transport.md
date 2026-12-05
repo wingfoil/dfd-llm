@@ -89,6 +89,31 @@ check execution-notes refuses red, green, refactor or review without a non-empty
 - To go on: N-011 is ruled. If the change comes first, it is raised through `governance-evolution`,
   approved and applied, and its decision-log is added to this task's `needs` with `memory amend`.
 
+### start (round 2, blocked, not pulled)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. The task stays in `backlog`:
+  `memory submit` was not run.
+- Notice N-012 is closed with "governance-evolution of bootstrap.md § 11 step 9 applied; its
+  decision-log is in task-006's needs". The repository does not show either.
+- Evidence, in <trunk checkout> on `main` at `fbb54e6` (clean, and `git branch -a -vv` shows it
+  level with the local `origin/main` ref; the remote itself was not queried, the run is refused it):
+  - this file's `needs` is still `[task-001-initialise-the-javascript-project]`;
+  - `.wingfoil/dna.yaml` lines 48–49: `sources: []`, `tests: []`;
+  - a search of `.wingfoil/dna.yaml` and `.wingfoil/workflows/bindings.yaml` for `types` finds no
+    `types` check;
+  - `docs/memory/decision-log/` holds `dl-001`, `dl-002` and `dl-003` only;
+  - `git log --all` shows, after the ruling's commit `ca3ec63`, only notice closures, run records
+    and Execution Notes by their subjects, no governance change.
+- The approver ruled N-011: tasks 002 … 011 stay unstarted until that change is applied. Notice
+  N-014 (open, on `trunk:task-002-canonical-json-and-the-validator-factories`) already reports the
+  same gap, so no new question is raised.
+- To go on: raise `governance-evolution` for `docs/bootstrap/bootstrap.md` § 11 step 9, have it
+  approved and applied on `main`, with its decision-log added to this task's `needs` by
+  `memory amend`. If it was applied in another checkout, bring those commits to `main` here.
+
 ### For the retrospective
+
+- N-012 was closed as solved while the change it names was not on `main`; this cost one more run of
+  `start`.
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
