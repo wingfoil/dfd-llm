@@ -4,7 +4,7 @@ format: 1
 id: task-007-the-claude-code-adapter
 title: "The Claude Code adapter"
 release: "0.1.0"
-needs: [task-001-initialise-the-javascript-project]
+needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
 status: backlog
