@@ -112,6 +112,18 @@ wins.
   `wingfoil-cli`.
 - **Setting up a machine:** `docs/setup.md`.
 
+## Commands
+
+| Command | Does |
+|---|---|
+| `npm ci` | installs from the lockfile |
+| `npm test` | `build:types`, the tests, `typecheck` |
+| `npm run typecheck` | checks the types of `src/` |
+| `npm run build:types` | generates the declarations into `types/` |
+| `npm run test:checks` | the tests of the bound checks |
+| `npm run test:runner` | the tests of the runner |
+| `npm run test:live` | **not there yet**: the live tests, from the first release that has one |
+
 ## Directives
 
 | Directive | Says |
@@ -125,6 +137,10 @@ wins.
 | `runner` | what the runner does, its permissions, and what an agent must not do |
 | `adr-bounds` | when an ADR is raised, what it checks first, the third ADR on one subject |
 | `live-runs` | the live checks the agents run within the budget, the retry, the recordings |
+| `project-testing` | the test commands, the folders of tests and recordings |
+| `project-code-quality` | the type commands, the sources' folder, exact versions, no linter |
+| `project-code-review` | what the reviewer re-runs, the check of versions and lockfile |
+| `project-documentation` | the JSDoc style, what `README.md` documents |
 
 From the packs: `claim-sources`, `traceability`, `doc-versioning`, `security-secrets`,
 `determinism`, `kanban`, `definition-of-workflow`; WingFoil's built-ins: `architecture`,
