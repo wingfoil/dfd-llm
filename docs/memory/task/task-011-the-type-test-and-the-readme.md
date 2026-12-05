@@ -4,7 +4,7 @@ format: 1
 id: task-011-the-type-test-and-the-readme
 title: "The type test and the README"
 release: "0.1.0"
-needs: [task-001-initialise-the-javascript-project, task-010-the-client-its-errors-and-the-exports]
+needs: [task-001-initialise-the-javascript-project, task-010-the-client-its-errors-and-the-exports, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
 status: backlog
