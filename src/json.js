@@ -7,6 +7,9 @@
 
 /** @typedef {import('./index.js').Issue} Issue */
 
+/** One level of canonical JSON's indentation. */
+const indentUnit = '  ';
+
 /**
  * Compares two strings by code-unit order, never by locale, so the order is the same on every host.
  *
@@ -39,7 +42,7 @@ export function canonicalJson(value) {
  */
 function writeValue(value, indent) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  const inner = `${indent}  `;
+  const inner = `${indent}${indentUnit}`;
   if (Array.isArray(value)) {
     return writeBlock('[', value.map((item) => writeValue(item, inner)), ']', indent);
   }
@@ -60,7 +63,8 @@ function writeValue(value, indent) {
  */
 function writeBlock(open, entries, close, indent) {
   if (entries.length === 0) return `${open}${close}`;
-  return `${open}\n${indent}  ${entries.join(`,\n${indent}  `)}\n${indent}${close}`;
+  const lineStart = `\n${indent}${indentUnit}`;
+  return `${open}${lineStart}${entries.join(`,${lineStart}`)}\n${indent}${close}`;
 }
 
 /**
