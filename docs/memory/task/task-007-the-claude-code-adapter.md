@@ -90,8 +90,31 @@ check execution-notes refuses red, green, refactor or review without a non-empty
 - To go on: N-011 is ruled. If the change comes first, it is raised through `governance-evolution`,
   approved and applied, and its decision-log is added to this task's `needs` with `memory amend`.
 
+### start (second run, not pulled)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. The task stays in `backlog`:
+  `memory submit` was not run.
+- Notice N-013 was closed with "governance-evolution of bootstrap.md § 11 step 9 applied; its
+  decision-log is in task-007's needs". The repository does not show either.
+- Evidence, in <trunk checkout> on `main` at `ea2b734` (`git status --short --branch` → no change,
+  level with `origin/main` as last fetched):
+  - this file's `needs` is `[task-001-initialise-the-javascript-project]` only;
+  - a file search of `docs/memory/decision-log/*` lists `dl-001`, `dl-002` and `dl-003` only;
+  - `.wingfoil/dna.yaml` lines 48–49: `sources: []`, `tests: []`;
+  - `git branch --all -v` lists, besides `main` and `origin/main`, only the branches of tasks 001,
+    002, 006 and 007; none is a governance change's;
+  - `wingfoil://workflows/-/status` (`npx --no-install wingfoil --version` → `0.3.2`): one open
+    instance, `sw-life-cycle-1-plan`, with no pending approval.
+- The approver's ruling in N-011 stands (tasks 002 … 011 stay unstarted until that change is
+  applied), so no new question is raised. Open notices N-014 and N-015 report the same gap.
+- To go on: the change of `docs/bootstrap/bootstrap.md` § 11 step 9 is raised through
+  `governance-evolution`, approved and applied on `main`, and its decision-log is added to this
+  task's `needs` with `memory amend`. Closing the notice before that only spends another run.
+
 ### For the retrospective
 
+- A block notice (N-013) was closed as solved while the change it names was not on `main`; the
+  closing is not checked against the repository.
 - `workflow next` lists this task, like `trunk:task-002-canonical-json-and-the-validator-factories`
   and `trunk:task-006-the-default-transport`, as ready to start while its Context forbids it: the
   wait is written in prose only, not in `needs`, so a run is spent on each such task.
