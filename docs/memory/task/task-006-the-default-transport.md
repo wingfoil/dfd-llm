@@ -69,6 +69,26 @@ agents through the seam `(invocation) => Promise<TransportResult>`, so tests inj
 (`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
 check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
 
+### start (blocked, not pulled)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. The task stays in `backlog`:
+  `memory submit` was not run. This task's Context says it is not started before the
+  `governance-evolution` that follows `trunk:task-001-initialise-the-javascript-project` is applied
+  and in its `needs`; `trunk:spec-001-dfd-llm-library-specification` § 2.3 (last paragraph) says
+  every other task of 0.1.0 needs that change. No evidence of it was found.
+- Evidence, in <trunk checkout> on `main` at `b767100`:
+  - `.wingfoil/dna.yaml` lines 48–49: `sources: []`, `tests: []`;
+  - `.wingfoil/workflows/bindings.yaml` binds no `types` check;
+  - `docs/memory/decision-log/` holds `dl-001`, `dl-002` and `dl-003` only; a content search of it
+    for `paths.sources`, `paths.tests`, "types check", "headless permissions" and "project
+    sections" matched nothing;
+  - this file's `needs` is `[task-001-initialise-the-javascript-project]` only.
+- The approver's ruling on this is already asked: notice N-011 (`docs/notices.md`, status open),
+  raised on `trunk:task-002-canonical-json-and-the-validator-factories`, names tasks 003 … 011, this
+  one included. No second question is raised.
+- To go on: N-011 is ruled. If the change comes first, it is raised through `governance-evolution`,
+  approved and applied, and its decision-log is added to this task's `needs` with `memory amend`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
