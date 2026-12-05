@@ -27,7 +27,7 @@ Node.js 22.12.0 or later. Install the locked dependencies with `npm ci --ignore-
 |---|---|
 | `npm test` | generates the declarations, runs the tests, then the type check |
 | `npm run typecheck` | checks the JSDoc types of `src/` with TypeScript, writing nothing |
-| `npm run build:types` | writes the declaration files into `types/` (generated, never committed) |
+| `npm run build:types` | empties `types/`, then writes the declaration files into it (generated, never committed) |
 
 ## Documents
 

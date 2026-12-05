@@ -25,7 +25,7 @@
   "scripts": {
     "test": "npm run build:types && node --test \"test/**/*.test.js\" \"scripts/**/*.test.mjs\" && npm run typecheck",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build:types": "tsc -p tsconfig.json --declaration --emitDeclarationOnly --noEmit false --outDir types",
+    "build:types": "node -e \"require('node:fs').rmSync('types', { recursive: true, force: true })\" && tsc -p tsconfig.json --declaration --emitDeclarationOnly --noEmit false --outDir types",
     "prepack": "npm run build:types",
     "test:runner": "node --test scripts/runner/runner.test.mjs",
     "test:checks": "node --test \"scripts/checks/*.test.mjs\""
