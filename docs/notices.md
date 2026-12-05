@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-002-canonical-json-and-the-validator-factories/start/2 -->
+### N-014 · 2026-12-05 · trunk:task-002-canonical-json-and-the-validator-factories
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-05T13:29:37Z
+- **Line:** trunk
+- **Element:** trunk:task-002-canonical-json-and-the-validator-factories
+- **Reason:** blocked (run task-002-canonical-json-and-the-validator-factories/start/2): the governance-evolution required by the N-011 ruling (spec-001 § 2.3) is not applied on main, so task-002 must stay in backlog; notices N-012 and N-013 say it was applied, but the repository does not show it
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-014 --how "<what solved it>"`
+
 ## Closed
 
 <!-- runner:closed -->
