@@ -326,6 +326,17 @@ the three findings are fixed; the standalone `npm audit` is still missing. **`pa
   requires approval`), so there is no result, and no other command was used in its place. It needs a
   session that may run it: from `<worktree>` at `6d505ae`, `npm audit`, its output recorded here.
 
+### npm audit (approver's session)
+
+Recorded for notice `N-010`, in the approver's interactive session (Claude Opus), because no headless
+run may execute it. In `<worktree>`, `git rev-parse --short HEAD` → `6d505ae`, `git status
+--porcelain` → empty (the reviewed lockfile, unchanged since `0fb2afc`, as `### refactor (round 2)`
+says). Node.js `v22.23.5`, `npm --version` → `11.19.1`.
+
+- `npm audit` → `found 0 vulnerabilities`, exit 0.
+
+Nothing else was run or changed in the worktree.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
