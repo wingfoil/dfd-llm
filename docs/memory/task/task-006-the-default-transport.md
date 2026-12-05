@@ -221,8 +221,44 @@ Tester (Codex, `gpt-6.2-sol`), 2026-12-05. Commit `25b36ac` on
   bodies and the final typecheck remain to run in green.
 - `git diff --cached --check` in <worktree> exited 0 before the test commit.
 
+### green (blocked on a faulty red test)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. The code is written and committed; the
+step is not complete, because `npm test` fails on a fault of the red test, raised as
+`trunk:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports`.
+No test file was changed in any commit.
+
+- Commits on `trunk/task-006-the-default-transport`: `0f3e014` (`@types/node`, `tsconfig.json`,
+  `src/index.js`) and `c5ca93c` (`src/transport.js`). `package.json` and `package-lock.json` changed
+  in `0f3e014`.
+- `src/transport.js` follows Design. `README.md` is unchanged: the module is not exported.
+- `@types/node`: `npm audit` → "found 0 vulnerabilities" before and after;
+  `npm install --save-exact --ignore-scripts --save-dev @types/node@22` pinned `22.20.7` (it brings
+  `undici-types` `6.21.0`). That it is the newest 22.x is **unverified** (`npm view` of this package
+  was refused).
+- TypeScript `7.0.2` needs `types: ["node"]`: with the package installed and no `types`,
+  `npm run typecheck` failed with TS2591 on `node:child_process` and others; with it, exit 0.
+- The published declarations do not refer to Node.js types: after `npm run build:types`, a search of
+  `types/` for `reference|NodeJS|Buffer|node:|ImportMeta` matched nothing. No ADR is raised.
+- The cast on `import.meta.dirname` in `src/index.js` and its comment are gone.
+- `npm test` at `c5ca93c` → `tests 174`, `pass 173`, `fail 1` (the faulty test; `typecheck` is not
+  reached). `npm run typecheck` → exit 0.
+- With the temporary mock of the decision-log's option B → `tests 181`, `pass 181`, `fail 0`.
+- Temporary cases, appended to the test file, run with `npm test` and removed, for paths with no red
+  test (grace 500 ms, timeout 1000 ms unless said):
+  - a group member ignoring `SIGTERM` and holding no pipe → `timedOut` true, gone after, 1503 ms;
+  - a descendant outside the group holding the pipes → resolved at 1503 ms, `timedOut` true; it is
+    still alive, as expected;
+  - a child exiting while a group member holds the pipes → `exitCode` 0, `timedOut` true, member gone;
+  - a `cwd` that does not exist → rejects `ENOENT`;
+  - `defaultTransport` on a process ignoring `SIGTERM` → resolved at 6013 ms (1 s + 5 s grace).
+  - That run reported `tests 178`, `pass 177`, `fail 1`, the same swallowing mock being there.
+
 ### For the retrospective
 
+- A group member that holds no pipe, left behind by a child that exits before the timeout, is not
+  terminated: the transport resolves without signalling the group (read from `src/transport.js`, not
+  run).
 - N-012 was closed as solved while the change it names was not on `main`; this cost one more run of
   `start`.
 - A search of `docs/bootstrap/` and the specification for `Windows`, `POSIX`, `Linux` and `macOS`
