@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: []
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -336,6 +336,31 @@ says). Node.js `v22.23.5`, `npm --version` → `11.19.1`.
 - `npm audit` → `found 0 vulnerabilities`, exit 0.
 
 Nothing else was run or changed in the worktree.
+
+### refactor (round 3)
+
+Developer (Claude Sonnet), after the approver closed `N-010`. **Complete:** the three findings of
+`### review` are addressed. This round changes no code, no test, `package.json` or
+`package-lock.json`; since the reviewed `0fb2afc`, `package.json` did change on the branch, in
+`6d505ae` (directive `runner`).
+
+- `npx --no-install wingfoil --version` → `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` in `<trunk checkout>` → next step
+  `dev-loop.refactor@task:task-001-initialise-the-javascript-project`, status `in-progress`.
+- `git rev-parse --short HEAD` in `<worktree>` → `6d505ae`; `git status --porcelain` → empty.
+- **Contract** (`e24dfd4`): `git diff c071ff8 HEAD -- src/index.js` shows exactly six named exports,
+  each with JSDoc: `createClient`, `checkConfig`, `ConfigError`, `UnknownCallError`,
+  `configSchemaPath`, `callSchemaPath`, the list of
+  `trunk:spec-001-dfd-llm-library-specification` § 3.8 for 0.1.0 (`refreshModels` is from 0.4.0).
+- **Packaging** (`6d505ae`): the same diff of `package.json` shows `build:types` removing `types/`
+  before `tsc` writes it, and `prepack` running `build:types`. The stale-source case was run in
+  `### refactor (round 2)`, not again here.
+- **Security evidence:** `### npm audit (approver's session)` records `found 0 vulnerabilities` at
+  `6d505ae`; `git diff --stat 0fb2afc HEAD -- package-lock.json` → empty, so the audited lockfile
+  is the reviewed one.
+- `npm test` in `<worktree>` → 167 tests, 167 pass, 0 fail, 0 skipped, then `typecheck`.
+  `npm run typecheck` → no error. `git status --porcelain --ignored` → only `!! node_modules/` and
+  `!! types/`.
 
 ### For the retrospective
 
