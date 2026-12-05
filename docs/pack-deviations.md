@@ -73,3 +73,9 @@ the common runner's (`runner-1.2.14`, `adapters/`), copied as they are.
   `reviewer_agent` alone shows only when the review is about to launch, after red, green and refactor
   are paid for (notice `N-008`); `--doctor` could report it. That it does not is read from
   `scripts/runner/run.mjs`, not run.
+- WingFoil `0.3.2`: `memory amend` asks for approval authority over the element's type, so no agent
+  entry (`approval_authority: false`) can amend, while a workflow step or a decision-log may give the
+  amendment to an agent. Reproduce, under an agent's git identity: change a task's body, then
+  `npx --no-install wingfoil memory amend <task id> --dry-run --reason x` → exit 1,
+  `error: user not authorized to approve type 'task'`. Observed in the `apply` of
+  `trunk:governance-evolution-1-3-plan`.
