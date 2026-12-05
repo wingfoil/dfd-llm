@@ -2,7 +2,7 @@
 # Composed from base@2.1.0 + software@1.1.0 + methodology/kanban@1.1.0, with the changes listed in
 # docs/pack-deviations.md. `version` is this file's content revision; `format` the file format.
 format: 1
-version: 1
+version: 2
 project:
   name: dfd-llm
   description: >-
@@ -45,8 +45,8 @@ stacks:
     - name: Test-Driven Development
       notes: Red writes the failing tests from the task's Acceptance; green does not touch them; refactor keeps them green.
 paths:
-  sources: []
-  tests: []
+  sources: [src/, schemas/, bin/]
+  tests: [test/]
   docs: [docs/]
   config: [.wingfoil]
   governance: [.wingfoil, AGENTS.md, CLAUDE.md]
