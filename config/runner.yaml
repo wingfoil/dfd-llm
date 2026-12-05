@@ -122,3 +122,6 @@ lines:
 
 phases:
   raising: [dev-loop.green, dev-loop.refactor, dev-loop.review]
+
+integration:
+  task_branch: "trunk/{id}"
