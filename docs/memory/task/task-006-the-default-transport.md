@@ -4,7 +4,7 @@ format: 1
 id: task-006-the-default-transport
 title: "The default transport"
 release: "0.1.0"
-needs: [task-001-initialise-the-javascript-project]
+needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
 status: backlog
@@ -44,6 +44,7 @@ agents through the seam `(invocation) => Promise<TransportResult>`, so tests inj
 - Tests run small Node.js scripts as the "agent" (`process.execPath` with a script under
   `test/fixtures/`), never an agent CLI; no network, no login, no token (spec § 11).
 - `npm test` → exit 0, type checks included; the library prints nothing.
+- `@types/node` is added as a development dependency, major 22, pinned exact in `package.json` and `package-lock.json`, after `npm audit` (spec § 2.1; `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node` P6). The task checks the exact version to pin, whether TypeScript `7.0.2` also needs `types: ["node"]` in `tsconfig.json`, and whether the published declarations then refer to Node.js types; if they do, it raises an ADR.
 - **Documentation:** JSDoc on the transport, the invocation and `TransportResult` types.
 
 ### Cases
