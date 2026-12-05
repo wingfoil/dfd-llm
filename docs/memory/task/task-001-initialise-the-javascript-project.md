@@ -200,6 +200,21 @@ The implementation is commit `2140f8a` on the task branch; `test/` is not touche
 - `npm run typecheck` → exit 0. `git status --porcelain` after the `npm test` runs listed nothing
   under `types/`.
 
+### green (round 2)
+
+Developer (Claude Sonnet). **Not complete:** the red amendment that
+`trunk:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context`
+(`ready`) decides is not on the task branch yet. That decision gives it to the tester, so green asks
+for it and changes no code, no test, `package.json` or `package-lock.json`.
+
+- `npx --no-install wingfoil --version` → `0.3.2`. `npx --no-install wingfoil memory search dl-002` in
+  `<trunk checkout>` → the decision-log, status `ready`.
+- `git log --format=%h%x20%an%x20%s -3 -- test/project.test.js` in `<worktree>` → only `9cfe173`
+  (Codex). Line 22 of the file still passes the whole `process.env` to the child.
+- `npm test` in `<worktree>` at `2140f8a` → fails; 167 tests, 166 pass, 1 fails
+  (`test/project.test.js:97`, `npm test must run test/**/*.test.js`).
+- `git status --porcelain` in `<worktree>`, after the test runs → no output.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
