@@ -8,7 +8,7 @@ name: dev-loop
 kind: sub
 element: task
 description: "One task: its needs, start, red, green, refactor, review, done"
-version: 2
+version: 3
 phases:
   - name: needed
     description: "Hold the task in backlog until every one of its needs is closed."
@@ -51,7 +51,7 @@ phases:
     actions:
       - agent.execute
     checks:
-      post: [tests-green, red-tests-untouched, execution-notes-green, commit-trailers]
+      post: [tests-green, types, red-tests-untouched, execution-notes-green, commit-trailers]
   - name: refactor
     description: "Clean the code with the tests green, then move the task to in-review (within its limit)."
     role: developer
@@ -59,7 +59,7 @@ phases:
       - agent.execute
       - memory.submit
     checks:
-      post: [tests-green, red-tests-untouched, execution-notes-refactor, commit-trailers]
+      post: [tests-green, types, red-tests-untouched, execution-notes-refactor, commit-trailers]
   - name: review
     description: >-
       Another session reviews the task against its Acceptance, its Cases and the directives,
@@ -73,7 +73,7 @@ phases:
     actions:
       - agent.execute
     checks:
-      post: [execution-notes-review]
+      post: [types, execution-notes-review]
     fallback: { step: green }
   - name: done
     description: "Merge the task branch into main, then move the task to done."
