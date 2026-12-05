@@ -1,0 +1,159 @@
+/**
+ * The default transport of `dfd-llm`, the one place the library starts a process, and the temporary
+ * directory a run happens in. Nothing here prints, and the environment is neither read nor written:
+ * the child inherits it.
+ *
+ * @module dfd-llm/transport
+ */
+
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+/**
+ * One process to run.
+ *
+ * @typedef {object} Invocation
+ * @property {string} agent The agent the process is run for; the default transport does not use it.
+ * @property {string} executable The program to start.
+ * @property {string[]} args Its arguments, each passed as it is, never through a shell.
+ * @property {string} stdin What is written to its standard input, which is then closed.
+ * @property {string} cwd Its working directory.
+ * @property {number} timeoutMs How long it may run before its process group is terminated.
+ */
+
+/**
+ * What a process that ran left behind.
+ *
+ * @typedef {object} TransportResult
+ * @property {number | null} exitCode Its exit code; `null` when a signal ended it.
+ * @property {string} stdout Its standard output, decoded as UTF-8.
+ * @property {string} stderr Its standard error, decoded as UTF-8.
+ * @property {boolean} timedOut Whether it reached the timeout.
+ */
+
+/**
+ * Runs an invocation. It resolves for every process that ran and rejects only when the process
+ * cannot be started.
+ *
+ * @callback Transport
+ * @param {Invocation} invocation The process to run.
+ * @returns {Promise<TransportResult>} What it left behind.
+ */
+
+/**
+ * Sends a signal to a process group. The signal `0` sends nothing and only asks whether the group is
+ * there.
+ *
+ * @param {number} pid The id of the group's leader.
+ * @param {'SIGTERM' | 'SIGKILL' | 0} signal The signal.
+ * @returns {boolean} `false` when the group is gone.
+ */
+function signalGroup(pid, signal) {
+  try {
+    process.kill(-pid, signal);
+    return true;
+  } catch (error) {
+    // This runs in timers and event handlers, where a throw would end the application.
+    return /** @type {{ code?: string }} */ (error).code !== 'ESRCH';
+  }
+}
+
+/**
+ * Creates a transport that runs each invocation as a child process leading its own process group.
+ * On timeout the group is sent `SIGTERM`, and `SIGKILL` after the grace period if any of it is left.
+ *
+ * @param {object} [options] The transport's options.
+ * @param {number} [options.killGraceMs] The time between `SIGTERM` and `SIGKILL`; only tests set it.
+ * @returns {Transport} The transport.
+ */
+export function createTransport({ killGraceMs = 5000 } = {}) {
+  return ({ executable, args, stdin, cwd, timeoutMs }) => new Promise((resolve, reject) => {
+    const child = spawn(executable, args, { cwd, shell: false, detached: true, stdio: 'pipe' });
+    const { pid } = child;
+    if (pid === undefined) {
+      // The process did not start; its streams may not exist.
+      child.once('error', reject);
+      return;
+    }
+
+    /** @type {Buffer[]} */
+    const stdout = [];
+    /** @type {Buffer[]} */
+    const stderr = [];
+    child.stdout.on('data', (chunk) => stdout.push(chunk));
+    child.stderr.on('data', (chunk) => stderr.push(chunk));
+    // A process may end without reading its input: its result is what counts, not the broken pipe.
+    child.stdin.on('error', () => {});
+    child.stdin.end(stdin, 'utf8');
+
+    let timedOut = false;
+    let killed = false;
+    let closed = false;
+    /** @type {number | null} */
+    let exitCode = null;
+    /** @type {NodeJS.Timeout | undefined} */
+    let killTimer;
+
+    const finish = () => {
+      clearTimeout(timeoutTimer);
+      clearTimeout(killTimer);
+      resolve({
+        exitCode,
+        // Decoded once, so that a character split between two chunks stays whole.
+        stdout: Buffer.concat(stdout).toString('utf8'),
+        stderr: Buffer.concat(stderr).toString('utf8'),
+        timedOut,
+      });
+    };
+
+    const kill = () => {
+      killed = true;
+      signalGroup(pid, 'SIGKILL');
+      // A descendant that left the group may still hold the pipes: do not wait for it.
+      child.stdin.destroy();
+      child.stdout.destroy();
+      child.stderr.destroy();
+      if (closed) finish();
+    };
+
+    const timeoutTimer = setTimeout(() => {
+      timedOut = true;
+      signalGroup(pid, 'SIGTERM');
+      killTimer = setTimeout(kill, killGraceMs);
+    }, timeoutMs);
+
+    child.once('close', (code) => {
+      closed = true;
+      exitCode = code;
+      // After a timeout, a descendant that outlives the child is still owed its `SIGKILL`.
+      if (!timedOut || killed || !signalGroup(pid, 0)) finish();
+    });
+  });
+}
+
+/**
+ * The default transport: `createTransport()` with its defaults.
+ *
+ * @type {Transport}
+ */
+export const defaultTransport = createTransport();
+
+/**
+ * Creates a new empty directory under the system's temporary directory, hands it to `use`, and
+ * removes it with its content once `use` has ended, however it ended.
+ *
+ * @template T
+ * @param {(directory: string) => T | Promise<T>} use What to do in the directory.
+ * @returns {Promise<T>} What `use` returns; it rejects with what `use` rejects with.
+ */
+export async function withRunDirectory(use) {
+  const directory = await mkdtemp(join(tmpdir(), 'dfd-llm-'));
+  try {
+    return await use(directory);
+  } finally {
+    // A failed removal is ignored: it must not replace the run's result or error.
+    await rm(directory, { recursive: true, force: true }).catch(() => {});
+  }
+}
