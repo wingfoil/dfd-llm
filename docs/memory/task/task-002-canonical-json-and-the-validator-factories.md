@@ -195,6 +195,22 @@ validator issues. It captures both output streams during the schema operations.
   stage remain to run in green.
 - `git diff --cached --check` in `<worktree>` exited 0 before the test commit.
 
+### red (round 2)
+
+Tester (Codex, `gpt-6.2-sol`), 2026-12-05. Reran the committed red tests for
+`trunk:task-002-canonical-json-and-the-validator-factories`. The previous run (`red/1` in the
+task's run journal) records passes for `tests-red`, `execution-notes-red` and `commit-trailers`,
+followed by a tester read-scope failure. `git log -5 --format='%h %s'` in `<worktree>` showed
+`5366d7e` at its head, containing the two suites described above.
+
+- `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected this red step with
+  `record` evidence pending.
+- `npm test` in `<worktree>` built declarations and exited 1 with 172 passing tests and two suite
+  failures. `test/json.test.js` and `test/schema.test.js` stopped at import with
+  `ERR_MODULE_NOT_FOUND` for `src/json.js` and `src/schema.js`, respectively. The 14 case bodies
+  and the final typecheck await green.
+- `git status --short --branch` in `<worktree>` showed only the task branch header after the run.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
