@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-governance-evolution-1-3-plan-governance-evolution.approve@decision-log:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node -->
+### N-017 · 2026-12-05 · trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-05T13:40:45Z
+- **Line:** trunk
+- **Element:** trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node
+- **Reason:** governance-evolution.approve@decision-log:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node waits for the approver
+- **Ready:** yes
+- **Head:** 58cc39a2
+- **Evidence:** no run recorded on this element
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-017 --reason 'Approved governance-evolution.approve@decision-log:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node at 58cc39a2: no run recorded on this element'`
+
 <!-- key:blocked-trunk-task-007-the-claude-code-adapter/start/2 -->
 ### N-016 · 2026-12-05 · trunk:task-007-the-claude-code-adapter
 
