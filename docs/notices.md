@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-001-initialise-the-javascript-project/refactor/2 -->
+### N-010 · 2026-12-05 · trunk:task-001-initialise-the-javascript-project
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-05T11:51:33Z
+- **Line:** trunk
+- **Element:** trunk:task-001-initialise-the-javascript-project
+- **Reason:** blocked (run task-001-initialise-the-javascript-project/refactor/2): the review requires a standalone npm audit result and this headless run is refused it: run `npm audit` in <worktree> at 6d505ae in an authorized session and record its output in the Execution Notes of trunk:task-001-initialise-the-javascript-project
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-010 --how "<what solved it>"`
+
 <!-- key:distinct-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-001-initialise-the-javascript-project -->
 ### N-008 · 2026-12-05 · trunk:task-001-initialise-the-javascript-project
 
