@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-006-the-default-transport/start/2 -->
+### N-015 · 2026-12-05 · trunk:task-006-the-default-transport
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-05T13:30:27Z
+- **Line:** trunk
+- **Element:** trunk:task-006-the-default-transport
+- **Reason:** blocked (run task-006-the-default-transport/start/2): the governance-evolution of bootstrap.md § 11 step 9 that N-012 reports as applied is not on main (task-006 needs only task-001, no decision-log beyond dl-003, paths.sources and paths.tests empty, no types check), so trunk:task-006-the-default-transport stays in backlog; same gap as open notice N-014
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-015 --how "<what solved it>"`
+
 <!-- key:blocked-trunk-task-002-canonical-json-and-the-validator-factories/start/2 -->
 ### N-014 · 2026-12-05 · trunk:task-002-canonical-json-and-the-validator-factories
 
