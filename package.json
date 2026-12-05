@@ -31,6 +31,7 @@
     "test:checks": "node --test \"scripts/checks/*.test.mjs\""
   },
   "devDependencies": {
+    "@types/node": "22.20.7",
     "typescript": "7.0.2",
     "wingfoil": "0.3.2"
   },

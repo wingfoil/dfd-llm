@@ -37,9 +37,7 @@ export class UnknownCallError extends Error {
   }
 }
 
-// `import.meta.dirname` is typed by `@types/node`, which is not a dependency.
-const sourceDirectory = /** @type {ImportMeta & { dirname: string }} */ (import.meta).dirname;
-const packageDirectory = sourceDirectory.slice(0, -'src'.length);
+const packageDirectory = import.meta.dirname.slice(0, -'src'.length);
 
 /**
  * The absolute path of the JSON Schema of `dfd-llm.yaml`.
