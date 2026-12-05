@@ -69,6 +69,31 @@ grouped run, the resume and the unknown-session recognition are 0.2.0 (spec § 9
 (`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
 check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
 
+### start (blocked, not pulled)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. The task stays in `backlog`:
+  `memory submit` was not run. This task's Context says it is not started before the
+  `governance-evolution` that follows `trunk:task-001-initialise-the-javascript-project` is applied
+  and in its `needs`; `trunk:spec-001-dfd-llm-library-specification` § 2.3 (last paragraph) says
+  every other task of 0.1.0 needs that change. No evidence of it was found.
+- Evidence, in <trunk checkout> on `main` at `c9fe4f4`:
+  - `.wingfoil/dna.yaml` lines 48–49: `sources: []`, `tests: []`;
+  - a content search of `.wingfoil/workflows/bindings.yaml` for `types` matched nothing;
+  - a content search of `docs/memory/decision-log/` for `paths.sources`, `paths.tests`, "types
+    check", "headless permissions" and "project sections" matched nothing;
+  - `wingfoil://workflows/-/status` (`npx --no-install wingfoil --version` → `0.3.2`): one open
+    instance, `sw-life-cycle-1-plan`, with no pending approval;
+  - this file's `needs` is `[task-001-initialise-the-javascript-project]` only.
+- The approver's ruling on this is already asked: notice N-011 (`docs/notices.md`, status open),
+  raised on `trunk:task-002-canonical-json-and-the-validator-factories`, names tasks 003 … 011, this
+  one included. No second question is raised.
+- To go on: N-011 is ruled. If the change comes first, it is raised through `governance-evolution`,
+  approved and applied, and its decision-log is added to this task's `needs` with `memory amend`.
+
 ### For the retrospective
+
+- `workflow next` lists this task, like `trunk:task-002-canonical-json-and-the-validator-factories`
+  and `trunk:task-006-the-default-transport`, as ready to start while its Context forbids it: the
+  wait is written in prose only, not in `needs`, so a run is spent on each such task.
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
