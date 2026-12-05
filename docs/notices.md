@@ -35,20 +35,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Reason:** blocked (run task-006-the-default-transport/start/1): trunk:task-006-the-default-transport must not start until the governance-evolution of trunk:spec-001-dfd-llm-library-specification § 2.3 is applied and in its needs; it has not been raised, and the approver's ruling is already pending in notice N-011
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-012 --how "<what solved it>"`
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:decision-trunk-task-002-canonical-json-and-the-validator-factories/start/1 -->
 ### N-011 · 2026-12-05 · trunk:task-002-canonical-json-and-the-validator-factories
 
-- **Status:** open
+- **Status:** closed 2026-12-05T13:28:04Z — approved by the approver: Yes: tasks 002-011 stay unstarted until the governance-evolution of bootstrap.md § 11 step 9 (spec-001 § 2.3) is applied; it is started now, and its decision-log id is added to their needs with memory amend in its apply
 - **Kind:** decision
 - **Opened:** 2026-12-05T13:21:14Z
 - **Line:** trunk
 - **Element:** trunk:task-002-canonical-json-and-the-validator-factories
 - **Reason:** decision (run task-002-canonical-json-and-the-validator-factories/start/1): Should trunk:task-002-canonical-json-and-the-validator-factories (and with it tasks 003-011) stay unstarted until the governance-evolution of trunk:spec-001-dfd-llm-library-specification § 2.3 (paths.sources, paths.tests, the types check, the headless permissions of the new scripts, the project sections of the built-in directives) is raised, applied and added to their needs?
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-011 --reason "<ruling>" [--reject]`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:distinct-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-001-initialise-the-javascript-project -->
 ### N-008 · 2026-12-05 · trunk:task-001-initialise-the-javascript-project
