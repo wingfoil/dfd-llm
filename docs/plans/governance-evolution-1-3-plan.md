@@ -199,8 +199,9 @@ there is no retrospective point to rule. "Read" means read from the code, not ru
 
 ### apply
 
-Facilitator (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. **Not complete:** the amendments of P6
-and P8 step 2 are refused to an agent. `npx --no-install wingfoil --version` → `0.3.2`. Rules
+Facilitator (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. **First run, not complete** (completed
+by **Second run**, at the end of these notes): the amendments of P6 and P8 step 2 are refused to an
+agent. `npx --no-install wingfoil --version` → `0.3.2`. Rules
 `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`.
 
 #### Done
@@ -294,3 +295,34 @@ Then:
   Context says the same ("added with `memory amend`").
 - Directive `wingfoil-cli` asks for `governance-valid` to pass before a governance change is
   committed, while the check rejects any uncommitted configuration change.
+
+#### Second run
+
+Facilitator (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05, on `main` at `62f1056`, after the
+approver closed `N-018`: they ran the amendments, pushed and levelled the runner home. **`apply` of
+`trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`
+is complete.**
+
+- **P6 and P8 step 2, the approver's commits `3b9635b` … `163d52f`** (`git diff 5a5fea5..163d52f --
+  docs/memory`): spec § 2.1 names `@types/node`, version `1.1`, date 2026-12-05; task-006's
+  Acceptance asks for it (the text of **For the approver** without "(the `engines` floor)", which
+  the specification keeps); task-004 needs task-006; tasks 002 … 011 have the decision-log in
+  `needs`.
+- **P1, P2, P4** (search of the files): `dna.yaml` paths; `types` in `bindings.yaml` and in the post
+  checks of green, refactor and review; the four lines in `config/runner.yaml`.
+- `node scripts/checks/governance-valid.mjs` → `ok: the configuration loads with no diagnostic (7
+  loaders)`, run headless.
+- `npx --no-install wingfoil directives list --format json` → `"warnings":[]`.
+- `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` → loads; `dev-loop.start` is ready
+  for tasks 002, 006 and 007.
+- `npm test` → 172 tests, 172 passed, 0 failed; `npm run typecheck` → no error; `npm run
+  test:checks` → 13 passed, 0 failed.
+- `git diff 16ac44c HEAD --stat -- package.json package-lock.json` → no change to either.
+- Not run: the `types` check by the runner, `npm run test:runner`, `npm audit`, `npm pack
+  --dry-run`. That the runner home is level is the approver's statement in `N-018`, not checked here.
+
+**Left to the approver** (P8 steps 3 and 4). `git rev-list --count main..trunk/<id>` → `0` for the
+branches of tasks 002, 006 and 007, and `git worktree list` still shows their three worktrees. First,
+in `<trunk checkout>`, for each of the three ids: `git worktree remove <path>`, then `git branch -d
+trunk/<id>`. Only then close `N-014`, `N-015` and `N-016`, each with
+`cd <runner home> && node scripts/runner/run.mjs --line trunk --close <N-id> --how "<what solved it>"`.
