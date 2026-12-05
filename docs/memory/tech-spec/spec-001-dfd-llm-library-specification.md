@@ -11,7 +11,7 @@ status: approved
 
 ## Context
 
-**Version:** 1.0 · **Date:** 2026-12-04 · **Element:** `trunk:spec-001-dfd-llm-library-specification`
+**Version:** 1.1 · **Date:** 2026-12-05 · **Element:** `trunk:spec-001-dfd-llm-library-specification`
 · **Written in:** `trunk:sw-life-cycle-1-plan`, workflow `specification`, phase `specify` (architect,
 Claude Opus) · **Sources:** `docs/bootstrap/bootstrap.md` § 3, `docs/bootstrap/requirements.md`,
 `docs/bootstrap/use-cases.md`, `docs/bootstrap/stories.md` (each version 1.0, 2026-12-02), framed by
@@ -120,6 +120,7 @@ US-1-04 § 3.5, § 5; US-1-05 § 6.1; US-1-06 § 7.1, § 7.3 (Claude Code); US-1
   `--checkJs --strict` reports type errors from JSDoc, and `--declaration --emitDeclarationOnly`
   emits the declarations of a JSDoc union type, an async function and an error class. WingFoil
   `0.3.2` stays the pinned devDependency it already is (directive `wingfoil-cli`).
+- **Development dependency:** `@types/node`, major 22 (the `engines` floor), pinned to an exact version in `package.json` and the lockfile by `trunk:task-006-the-default-transport`, after `npm audit` (`trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node` P6).
 - **Schemas** are JSON Schema draft 2020-12 everywhere: the call files' schemas and the library's own
   meta-schemas (§ 4.4).
 - **Silence.** The library (everything but the CLI of § 10) writes nothing to standard output or
