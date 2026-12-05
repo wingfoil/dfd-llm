@@ -252,6 +252,46 @@ then submitted to `in-review`.
 - The `$async` item under **For the retrospective** is left as it is: handling it would change
   behaviour, which this step does not do. It stays unverified.
 
+### review
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-05. Reviewed
+`trunk:task-002-canonical-json-and-the-validator-factories` at `55856a9` against its Acceptance and
+`trunk:spec-001-dfd-llm-library-specification` § 2.1, § 4.3, § 5.1–5.4 and § 6.1.
+
+- `npx --no-install wingfoil --version` in `<trunk checkout>` returned `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected this review with record
+  evidence pending. `npx --no-install wingfoil memory history task-002-canonical-json-and-the-validator-factories`
+  showed no previous park.
+- `npm test` in `<worktree>` exited 0 with 186 passed, zero failed and zero skipped, followed by
+  typechecking. The cases exercised canonical JSON, deep copy, pointer and issue order, invalid
+  schema compilation, validation errors and silence. `npm run typecheck` separately exited 0.
+- `git diff --check 5366d7e^ HEAD` exited 0. `git diff --name-status 5366d7e HEAD` listed only
+  `src/json.js` and `src/schema.js`. `git diff 5366d7e^ HEAD -- src/index.js package.json
+  package-lock.json README.md` was empty. `package.json` and `package-lock.json` agree on all
+  four direct exact pins and the tests checked those pins. Both new modules carry module-level
+  JSDoc and each export has a doc comment.
+- Additional `npm test` in a temporary copy under `<worktree>` ran 11 review probes against the
+  same sources and installed dependencies, exiting 1 with nine failed and two passed. The copy
+  was removed after the run. The nine failures demonstrate three classes:
+  - **Schema dialect.** `compileCallSchema` accepted `$async: true` and returned a validator
+    whose call returned a Promise despite the boolean validation type at `src/schema.js` lines
+    51–55. It also accepted the Ajv `nullable: true` extension and a misspelled `requried` in an
+    unreferenced `$defs` schema. Enforce the draft vocabulary at every schema position before
+    compilation, including unused definitions, while leaving data keys and references intact.
+  - **JSON object members.** Both factories accepted an empty object when `required` named
+    `toString`, and rejected an empty object when an optional `toString` property had a string
+    schema. Both factories should enable Ajv's `ownProperties` option. The two passing probes
+    enabled that option and verified the expected results for absent and present members.
+  - **Reference resolution.** A `$dynamicRef` with an absolute URI to its own root’s
+    `$dynamicAnchor` failed to compile. A `$dynamicRef` to a static `$anchor` compiled and
+    rejected a conforming value. Resolve the reference behavior under the accepted contract
+    through `trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas`.
+    [JSON Schema Core § 8.2.3.2](https://json-schema.org/draft/2020-12/json-schema-core#section-8.2.3.2)
+- `npx --no-install wingfoil memory search dynamicRef` and
+  `npx --no-install wingfoil memory search Ajv` found no open ADR that settles these reference
+  behaviors. The new ADR records the feasibility checks and scope options. The review rejects
+  the task on the three classes above.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
