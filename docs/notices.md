@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-006-the-default-transport/start/1 -->
+### N-012 · 2026-12-05 · trunk:task-006-the-default-transport
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-05T13:22:17Z
+- **Line:** trunk
+- **Element:** trunk:task-006-the-default-transport
+- **Reason:** blocked (run task-006-the-default-transport/start/1): trunk:task-006-the-default-transport must not start until the governance-evolution of trunk:spec-001-dfd-llm-library-specification § 2.3 is applied and in its needs; it has not been raised, and the approver's ruling is already pending in notice N-011
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-012 --how "<what solved it>"`
+
 <!-- key:decision-trunk-task-002-canonical-json-and-the-validator-factories/start/1 -->
 ### N-011 · 2026-12-05 · trunk:task-002-canonical-json-and-the-validator-factories
 
