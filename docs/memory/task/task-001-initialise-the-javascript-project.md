@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: []
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -238,9 +238,38 @@ branch, in `2140f8a` (directive `runner`).
   (`found 0 vulnerabilities`, 103 packages). A separate `npm audit` has not been run: it was refused
   there, and this round did not try it again.
 
+### refactor
+
+Developer (Claude Sonnet). **No code change:** the diff of the branch against `c071ff8` showed
+nothing to restructure in `package.json`, `tsconfig.json`, `src/index.js`, `.gitignore` or
+`README.md`. This step changes no code, no test, `package.json` or `package-lock.json`, so the task
+branch stays at `0fb2afc`; `package.json` and `package-lock.json` did change on the branch, in
+`2140f8a` (directive `runner`).
+
+- `npx --no-install wingfoil --version` → `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` in `<trunk checkout>` → next step
+  `dev-loop.refactor@task:task-001-initialise-the-javascript-project`, status `in-progress`. The
+  same command in `<worktree>`, whose Memory is older, listed `dev-loop.start`.
+- `git diff c071ff8 HEAD --stat` in `<worktree>` → 7 files: the five above, `package-lock.json` and
+  `test/project.test.js` (red's).
+- `npm test` in `<worktree>` → 167 tests, 167 pass, 0 fail, 0 skipped.
+- `npm run typecheck` in `<worktree>` → completed without errors.
+- `git status --porcelain --ignored` in `<worktree>` after them → only `!! node_modules/` and
+  `!! types/`.
+- **For review:**
+  - **Audit:** a separate `npm audit` has still not been run. `permissions` in `config/runner.yaml`
+    lists no such command for any role. The only audit result is the one `npm install` reported in
+    `### green`. To run it, from `<worktree>`: `npm audit`.
+  - **`src/index.js`:** `trunk:spec-001-dfd-llm-library-specification` § 2.3 says it holds "at first
+    the exported names with their JSDoc"; it holds an empty export, as the Design chose.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
+
+- `build:types` does not empty `types/` before writing. By inference, not run (unverified), the
+  declaration of a source file later removed or renamed would stay there and be packed from that
+  checkout.
 
 - `@types/node` is not a dependency of the project. With a temporary `src/probe.js` importing
   `node:os`, `npm run typecheck` failed with `TS2591: Cannot find name 'node:os'` (the file was then
