@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas -->
+### N-019 · 2026-12-05 · trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-05T16:02:10Z
+- **Line:** trunk
+- **Element:** trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas
+- **Reason:** origin-adr.approve@adr:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas waits for the approver
+- **Ready:** yes
+- **Head:** cf1adfdf
+- **Evidence:** run adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas/capture/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-019 --reason 'Approved origin-adr.approve@adr:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas at cf1adfdf: run adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas/capture/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
