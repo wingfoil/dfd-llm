@@ -50,10 +50,149 @@ and `trunk:task-007-the-claude-code-adapter` stopped on it (notices `N-011`, rul
 
 ## Steps
 
-<!-- The ordered steps, with the role of each and what it produces. -->
+1. `assess` (facilitator): the assessment, in the Execution Notes below.
+2. `propose` (facilitator): the decision-log that rules points P1 … P9 of the assessment.
+3. `approve` (approver): rules the decision-log.
+4. `apply` (facilitator): the approved changes; last, the decision-log added to the tasks' `needs`.
+5. `close-retrospectives`: no retrospective was found, so the runner's finalize closes it.
 
 ## Handoff
 
-<!-- What needs the approver, what the agent does alone, and when the run is done. -->
+- **The approver:** approves or rejects the decision-log; makes the `config/runner.yaml` change (P4);
+  after the push, brings the runner home level, removes the three stale task worktrees (P8) and
+  closes `N-014`, `N-015`, `N-016`.
+- **The agents:** everything else.
+- **Done when** the changes are on `origin/main` and in the runner home, tasks 002 … 011 have the
+  decision-log in their `needs`, and a task's `start` is no longer held.
 
 ## Execution Notes
+
+### assess
+
+Facilitator (Claude Sonnet, `claude-sonnet-5-5`). `npx --no-install wingfoil --version` → `0.3.2`;
+`main` at `5fc77a7`. Sources: the approver's request above, the session context, and the files and
+commands cited. No captured retrospective was found (`docs/memory/` has no `retrospective/`), so
+there is no retrospective point to rule. "Read" means read from the code, not run.
+
+#### The state
+
+- **Confirmed missing:** `dna.yaml` `paths.sources: []` and `paths.tests: []`;
+  `workflows/bindings.yaml` has no `types` check; the four built-ins have no project section;
+  `AGENTS.md` names no command outside its generated region (lines 86–end).
+- **Notices.** `N-012` and `N-013` are already closed, as "applied", while it was not
+  (`trunk:task-002-canonical-json-and-the-validator-factories`, `start (round 2, not pulled)`). The
+  open ones are `N-014`, `N-015`, `N-016` (`docs/notices.md`).
+
+#### What the brief asks
+
+- **Paths.** On `main`, `src/` holds `index.js` and `test/` holds `project.test.js` and `fixtures/`
+  (`git ls-files`). The specification's layout also has `schemas/` (§ 2.3) and, from 0.4.0,
+  `bin/dfd-llm.js` (§ 13). `paths.sources` has an effect: the runner refuses a change under it by
+  `reviewer`, `qa` or `tester` (`config/runner.yaml` `sources_read_only`;
+  `scripts/runner/run.mjs` lines 1668–1681, read). The check skips scripted and integrating steps,
+  and the last `done` was scripted (`docs/runs/task-001-initialise-the-javascript-project.jsonl`,
+  `done/1`), so the merge is not refused by it. **Proposed:** `sources: [src/, schemas/, bin/]`,
+  naming the two folders not yet there so no further change is needed for them; `tests: [test/]`.
+  `scripts/**/*.test.mjs` test the checks and the runner, not the library: left out.
+- **Technologies.** No change needed: `dna.yaml` says Node.js `>=22.12.0`, WingFoil `0.3.2`, `yaml`
+  `2.9.1`, `ajv` `8.20.0`, TypeScript `7.0.2`; `package.json` has the same, and
+  `package-lock.json` locks those four package versions.
+- **`types` check.** `npm test` already ends with `typecheck`, so `tests-green` covers it in green
+  and refactor; `review` has no test check at all (`dev-loop.yaml`). **Proposed:** bind
+  `types: run: [npm, run, typecheck]`, severity `reject`, and add it to the post checks of green,
+  refactor and review, as the brief says. The runner runs a check in the task's worktree with the
+  binding of its home (`run.mjs` `runChecks`, read), so the home must be level before it counts.
+  Unverified until `apply`: that WingFoil loads the changed workflow in `sw-life-cycle-1-plan`.
+- **Headless permissions.** The runner already allows `Bash(npm test:*)` and `Bash(npm run:*)` to
+  every Claude role (`scripts/runner/lib.mjs` line 995). So `test`, `typecheck`, `build:types` and a
+  later `test:live` need no entry. Whether `DFD_LLM_LIVE=1 npm run test:live` matches that rule is
+  unverified; no task of 0.1.0 has a live test (`package.json` has no `test:live`; spec § 2.3).
+  - `docs/bootstrap/bootstrap.md` § 7 also lists `npm pack --dry-run` for after the first task:
+    **proposed** `Bash(npm pack --dry-run:*)`. The rehearsal is `qa`'s, Codex, which has no
+    per-command list; the entry serves the Claude roles.
+  - **An entry that does not work:** `node scripts/checks/governance-valid.mjs` was refused in this
+    run ("This command requires approval") although `permissions.extra` has
+    `Bash(node scripts/checks/:*)`. The `apply` of `trunk:governance-evolution-1-2-plan` met the
+    same. By inference (unverified) `:*` does not match inside a file name. **Proposed:** name the
+    script, `Bash(node scripts/checks/governance-valid.mjs:*)`, since directive `wingfoil-cli` asks
+    for it before a governance commit.
+- **Project sections.** The built-ins' own note says to override with a custom directive of the same
+  id. Here that would likely break a bound check (read, not run): WingFoil warns
+  `directive '<id>' defined in …; using …` for a doubled id (`dist/core/context.js`
+  `selectDirectivesById`), `directives list` carries that warning (`dist/core/directives-list.js`),
+  the CLI writes warnings to stderr (`dist/cli/registrar.js` line 105), and `governance-valid` fails
+  on any stderr. Today `directives list --format json` → `"warnings":[]`. An override also replaces
+  the built-in text, and `AGENTS.md` says custom directives only add and never reuse a pack's id.
+  **Proposed:** four new custom directives, `Precedence: foundation`, with new ids
+  (`project-testing`, `project-code-quality`, `project-code-review`, `project-documentation`),
+  assigned in `roles.yaml` as their built-ins are (testing: developer, qa, tester; code-quality:
+  developer; code-review: reviewer, tech-lead; documentation: global). `apply` checks that
+  `directives list` stays without warnings.
+  - **testing:** `npm test` (`build:types`, `node --test` over `test/**/*.test.js` and
+    `scripts/**/*.test.mjs`, `typecheck`); `npm run test:checks`, `npm run test:runner`;
+    `npm run test:live` from the first live test, with `DFD_LLM_LIVE=1` (spec § 11, `live-runs`);
+    tests in `test/`, recordings in `test/fixtures/`. No coverage threshold is declared today.
+  - **code-quality:** `npm run typecheck`; `npm run build:types`; sources in `src/`; exact
+    dependency versions. The project has no linter, which the built-in's first rule assumes.
+  - **code-review:** the reviewer re-runs `npm test` and `npm run typecheck`; checks exact versions,
+    and `package-lock.json` against `package.json`.
+  - **documentation:** the style of `src/index.js`: a `@module` comment per file, a description on
+    every export, `@param {Type} name Description.`, `@returns {Type} Description.`, `@typedef` with
+    one `@property` per field; `README.md` for what a user does.
+- **`AGENTS.md`.** A short **Commands** list under "This project", outside the generated region:
+  `npm ci`, `npm test`, `npm run typecheck`, `npm run build:types`, `npm run test:checks`,
+  `npm run test:runner`, and `test:live` as not yet there.
+
+#### Also seen during task-001
+
+- **`npm audit`.** Needed whenever a task adds a dependency (directive `security`; spec § 2.1), and
+  refused headless (`N-010`). **Proposed:** `Bash(npm audit)` and `Bash(npm audit --json)` in
+  `permissions.extra_by_role.developer`, exact, with no `:*`, so `npm audit fix`, which can rewrite
+  the lockfile, stays refused. It queries the npm registry with the dependency list.
+- **`@types/node`.** Not a governance value: it is a dependency, and spec § 2.1 names `typescript`
+  as the development dependency. It cannot be left unruled: the specification's module design has
+  a transport that spawns processes (§ 13, `src/transport.js`), and a `node:` import fails
+  `typecheck` today (task-001, **For the retrospective**). **Proposed:** the decision-log rules that
+  `trunk:task-006-the-default-transport` adds `@types/node`, major 22 (the `engines` floor), pinned
+  exact, with `npm audit`; that spec § 2.1 is amended to name it; and that any other task of 0.1.0
+  whose source imports a `node:` module gets task-006 in its `needs`. Unverified: the exact version
+  to pin, and whether TypeScript `7.0.2` also needs `types: ["node"]` in `tsconfig.json`.
+  `apply` changes no `package.json`.
+
+#### The tasks' `needs` and the order after approval
+
+- **Who and when:** the facilitator, as the last act of `apply`, with `memory amend`, adds the
+  decision-log id to `needs` of tasks 002 … 011 (all `backlog`), as the ruling of `N-011` says. A
+  decision-log in `ready` holds nothing: `need-closed.yaml` does not list that status as open.
+  Unverified until `apply`: the `memory amend` itself for a facilitator.
+- **`N-014`, `N-015`, `N-016` stay open until the change is on `origin/main` and in the runner
+  home**: an open `blocked` notice holds its step, so closing earlier relaunches a start that stops
+  again. Then the approver closes each with
+  `cd <runner home> && node scripts/runner/run.mjs --line trunk --close <N-id> --how "<what solved it>"`.
+- **Stale worktrees.** The branches of tasks 002, 006 and 007 exist already, cut before this change.
+  `git rev-list --count main..<branch>` → `0` for each, so they hold no commit of their own, and
+  the runner reuses an existing worktree without updating it (`run.mjs` `worktreeFor`, read): their
+  agents would read the old `AGENTS.md` and directives. **Proposed:** after `apply`, the approver
+  runs, from `<trunk checkout>`, `git worktree remove <path>` (the paths of `git worktree list`)
+  and `git branch -d trunk/<id>` for the three; the runner then cuts them anew from `main`. Their
+  uncommitted state is unverified; `git worktree remove` refuses a dirty worktree.
+
+#### Points for the decision-log
+
+- **P1.** `dna.yaml` `version: 2`: `paths.sources: [src/, schemas/, bin/]`, `paths.tests: [test/]`;
+  `stacks.technologies` unchanged.
+- **P2.** The `types` check: `bindings.yaml` `version: 3`, `dev-loop.yaml` `version: 3`.
+- **P3.** The four `project-*` directives, `roles.yaml` `version: 3`; no coverage threshold and no
+  linter for now, left to the retrospective.
+- **P4.** `config/runner.yaml`, changed by the approver: `npm pack --dry-run` and the named
+  `governance-valid` script in `permissions.extra`; the two exact `npm audit` forms for
+  `developer`. `apply` hands over the lines; directive `runner` forbids an agent the edit.
+- **P5.** The commands in `AGENTS.md`.
+- **P6.** `@types/node`, as above.
+- **P7.** `docs/pack-deviations.md` `1.3`: D7 (the `types` check), a new entry for the `project-*`
+  directives, and for WingFoil: the built-ins' override advice against `governance-valid` (only
+  once `apply` or `propose` has reproduced it).
+- **P8.** The order: `needs` amended last; stale worktrees removed; `N-014` … `N-016` closed after
+  the home is level.
+- **P9.** Nothing else changes; the other **For the retrospective** notes (task-001, task-002) stay
+  for the retrospective.
