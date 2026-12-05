@@ -13,20 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:distinct-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-001-initialise-the-javascript-project -->
 ### N-008 · 2026-12-05 · trunk:task-001-initialise-the-javascript-project
 
-- **Status:** open
+- **Status:** closed 2026-12-05T13:08:42Z — dl-003 P1 applied (review distinct from green and refactor); review/1 of task-001 ran
 - **Kind:** distinct
 - **Opened:** 2026-12-05T11:03:09Z
 - **Line:** trunk
 - **Element:** trunk:task-001-initialise-the-javascript-project
 - **Reason:** distinct_from: agent Codex already ran red of task:task-001-initialise-the-javascript-project, and line trunk is reviewed by Codex
 - **Unblock:** `map role reviewer of line trunk to another adapter in config/runner.yaml, or run dev-loop.review@task:task-001-initialise-the-javascript-project by hand`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:blocked-trunk-task-001-initialise-the-javascript-project/refactor/2 -->
 ### N-010 · 2026-12-05 · trunk:task-001-initialise-the-javascript-project
