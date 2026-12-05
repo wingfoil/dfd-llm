@@ -362,6 +362,33 @@ Developer (Claude Sonnet), after the approver closed `N-010`. **Complete:** the 
   `npm run typecheck` → no error. `git status --porcelain --ignored` → only `!! node_modules/` and
   `!! types/`.
 
+### review (round 2)
+
+Reviewer (Codex). Accepted `trunk:task-001-initialise-the-javascript-project` at `6d505ae` after
+checking its Acceptance and the findings from the first review against
+`trunk:spec-001-dfd-llm-library-specification` § 2.1–2.3 and § 3.8.
+
+- `npx --no-install wingfoil --version` → `0.3.2`. `npx --no-install wingfoil workflow next sw-life-cycle-1-plan`
+  in `<trunk checkout>` selected `dev-loop.review@task:task-001-initialise-the-javascript-project`
+  with record evidence pending. `npx --no-install wingfoil memory history task-001-initialise-the-javascript-project`
+  showed the prior park `e4caf3c` and the resubmission `e3eb9ee`.
+- `git diff --name-status c071ff8 HEAD` in `<worktree>` showed seven task files, with no governance
+  changes. `git diff --check c071ff8 HEAD` and `git diff --exit-code c071ff8 HEAD -- LICENSE`
+  both exited 0. `npm test` exited 0 with 167 passed, zero failed and zero skipped, followed by
+  typechecking. The suite covered dependency pins, both test globs, the type-error path, the ignore
+  rules and the pack contents. `git status --porcelain --ignored` listed only `!! node_modules/`
+  and `!! types/`.
+- **Contract and packaging.** `npm test` in a temporary copy of the package exited 0 with two
+  review probes passed. The probes imported `dfd-llm` by name and checked the six runtime exports,
+  their emitted declarations, the two schema paths, the bootstrap rejections, and both error
+  classes' fields. The pack probe verified that the initial build generated `types/removed.d.ts`,
+  removed `src/removed.js`, then checked that the dry-run pack included `types/index.d.ts` and
+  excluded the obsolete declaration and tests.
+- **Security evidence.** `git show 7cd99ac -- docs/memory/task/task-001-initialise-the-javascript-project.md`
+  showed the approver's standalone `npm audit` result at `6d505ae`: exit 0, zero vulnerabilities.
+  `git diff --stat 6d505ae HEAD -- package-lock.json` in `<worktree>` returned no output. The audit
+  evidence is from the approver's session.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
