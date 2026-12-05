@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-002-canonical-json-and-the-validator-factories/start/1 -->
+### N-011 · 2026-12-05 · trunk:task-002-canonical-json-and-the-validator-factories
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-05T13:21:14Z
+- **Line:** trunk
+- **Element:** trunk:task-002-canonical-json-and-the-validator-factories
+- **Reason:** decision (run task-002-canonical-json-and-the-validator-factories/start/1): Should trunk:task-002-canonical-json-and-the-validator-factories (and with it tasks 003-011) stay unstarted until the governance-evolution of trunk:spec-001-dfd-llm-library-specification § 2.3 (paths.sources, paths.tests, the types check, the headless permissions of the new scripts, the project sections of the built-in directives) is raised, applied and added to their needs?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-011 --reason "<ruling>" [--reject]`
+
 ## Closed
 
 <!-- runner:closed -->
