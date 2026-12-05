@@ -7,7 +7,7 @@ contributor: ""        # optional — who originated this contribution, if not t
 credit: ""             # optional — free-text credit note
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
 id: dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports
-status: draft
+status: in-discussion
 ---
 
 ## Context
@@ -58,4 +58,45 @@ in question.
 
 <!-- What was decided, by whom, and the consequences. -->
 
+**Proposed** by the product-owner (Claude Opus): **option A**. It holds only once the approver
+approves this decision-log; to change it, reject it with the reason.
+
+- **Why A:** it is the only option that keeps the silence of
+  `trunk:spec-001-dfd-llm-library-specification` § 2.1 checked on both streams and for any kind of
+  write, without resting on how `node --test` writes its reports. B rests on an unverified behaviour
+  of the runner and misses byte writes; C drops half of what § 2.1 asks the test to see.
+- **What changes:** only `test/transport.test.js` and one new fixture under `test/fixtures/`.
+  - `inRunDirectory` stops mocking `process.stdout.write` and `process.stderr.write` (lines 26–27,
+    37–40). Its other assertions stay: the directory is under `tmpdir()`, starts empty, the callback
+    ran, the directory is removed.
+  - A new test runs the fixture script as a child process. The script uses `withRunDirectory` and
+    `defaultTransport` (and `createTransport` where the file does) on each path the file now covers
+    with the mock: echo with and without stdin, literal arguments, a nonzero exit, an exit without
+    reading stdin, timeout, SIGKILL escalation, a spawned descendant, a missing executable. The
+    script writes nothing itself (it reports its own result through its exit code or a file in a
+    temporary directory), and the test asserts the child's standard output and standard error are
+    both empty and the script succeeded.
+  - No assertion on the transport's results, test name or other fixture changes.
+- **Who does it:** the tester (Codex), in a red amendment run on the task branch, asked as
+  `Red amendment (trunk:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports): test/transport.test.js`.
+  The bound check `red-tests-untouched` stays (directive `release-conventions`, "A faulty red
+  test"): this decision-log is what lets the file change.
+- **What the tester records in Execution Notes:** the `npm test` output of the amended file on the
+  task branch, with its `tests` count. The aim is that no test result is lost (the count is the
+  number of tests of the suite, not fewer) and that only assertions that wait for green's code fail.
+  If a result is still lost or the silence test fails on a write that is not the library's, the
+  tester records that and stops.
+- **Then:** green of `trunk:task-006-the-default-transport` resumes; `tests-green` must pass with
+  `npm test` exit 0 and none of red's assertions weakened.
+- **What does not change:** `src/`, the specification, the governance and the other test files.
+
 ## Execution Notes
+
+### capture
+
+Product-owner (Claude Opus). Read for this capture: `npx --no-install wingfoil workflow next
+sw-life-cycle-1-plan` (the step), `test/transport.test.js` lines 1–80 and its `test(` and `run(t`
+calls on the task branch (`<worktree>` at `c5ca93c`), directive `release-conventions` lines 67–69,
+and `trunk:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context`
+for the form of a red amendment. No test or check was run: the Context's evidence is the
+developer's, from green.
