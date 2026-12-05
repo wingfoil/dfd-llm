@@ -24,20 +24,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Reason:** blocked (run task-007-the-claude-code-adapter/start/2): the governance-evolution of bootstrap.md § 11 step 9 that closed notice N-013 reports as applied is not on main (task-007 needs only task-001, no decision-log beyond dl-003, paths.sources and paths.tests empty), so trunk:task-007-the-claude-code-adapter stays in backlog; same gap as notices N-014 and N-015
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-016 --how "<what solved it>"`
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:blocked-trunk-task-006-the-default-transport/start/2 -->
 ### N-015 · 2026-12-05 · trunk:task-006-the-default-transport
 
-- **Status:** open
+- **Status:** closed 2026-12-05T15:35:02Z — dl-004 applied; @types/node in task-006's Acceptance and dl-004 in its needs; stale worktree removed
 - **Kind:** blocked
 - **Opened:** 2026-12-05T13:30:27Z
 - **Line:** trunk
 - **Element:** trunk:task-006-the-default-transport
 - **Reason:** blocked (run task-006-the-default-transport/start/2): the governance-evolution of bootstrap.md § 11 step 9 that N-012 reports as applied is not on main (task-006 needs only task-001, no decision-log beyond dl-003, paths.sources and paths.tests empty, no types check), so trunk:task-006-the-default-transport stays in backlog; same gap as open notice N-014
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-015 --how "<what solved it>"`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:blocked-trunk-task-002-canonical-json-and-the-validator-factories/start/2 -->
 ### N-014 · 2026-12-05 · trunk:task-002-canonical-json-and-the-validator-factories
