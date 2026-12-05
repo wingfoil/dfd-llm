@@ -54,6 +54,15 @@ test('pins the specified dependencies in both the manifest and lockfile', () => 
   }
 });
 
+test('pins Node.js 22 types as a development dependency', () => {
+  const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+  const version = manifest.devDependencies['@types/node'];
+
+  assert.match(version ?? '', /^22\.\d+\.\d+$/);
+  assert.equal(lock.packages[''].devDependencies['@types/node'], version);
+  assert.equal(lock.packages['node_modules/@types/node']?.version, version);
+});
+
 test('declares the JavaScript and type entry points and publication files', () => {
   assert.match(manifest.types ?? '', /^(?:\.\/)?types\/index\.d\.ts$/, 'entry declaration path');
   const entry = manifest.exports?.['.'];
