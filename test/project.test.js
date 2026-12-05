@@ -16,10 +16,13 @@ function temporaryDirectory(t) {
 }
 
 function npm(cwd, cache, ...args) {
+  const env = { ...process.env, npm_config_cache: cache };
+  // Let nested Node test runs start with their own test context.
+  delete env.NODE_TEST_CONTEXT;
   const result = spawnSync(process.execPath, [process.env.npm_execpath, ...args], {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, npm_config_cache: cache },
+    env,
   });
   if (result.error) throw result.error;
   return { status: result.status, stdout: result.stdout, output: result.stdout + result.stderr };
