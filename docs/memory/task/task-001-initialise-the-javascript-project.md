@@ -70,9 +70,10 @@ The contracts (dependencies, publication fields, layout, scripts) are fixed by
 `adr-bounds`). The choices below have one sensible answer. What they say about TypeScript 7.0.2 and
 npm is **unverified**: green checks it by running it.
 
-- **`src/index.js`** is the only source file. The task adds no public function: the names of spec § 3
-  come with the tasks that implement them (`trunk:task-010-the-client-its-errors-and-the-exports`).
-  The module carries a JSDoc header and an empty export.
+- **`src/index.js`** is the only source file. It declares the six names of spec § 3.8 with their
+  JSDoc, as spec § 2.3 asks (changed after the review; it first held an empty export). Their
+  implementations come with the later tasks (`trunk:task-004-the-configuration-and-its-form-check`,
+  `trunk:task-010-the-client-its-errors-and-the-exports`).
 - **`tsconfig.json`:** `module` and `moduleResolution` `nodenext`, `rootDir` `src`, `include`
   `["src"]`, and `allowJs`, `checkJs`, `strict`, `noEmit`.
 - **`build:types`** reads the same `tsconfig.json` and overrides `noEmit` on the command line, so that
@@ -297,13 +298,44 @@ Rejected for the contract, packaging and audit evidence findings below.
   `package.json` has no audit script. Run `npm audit` from `<worktree>` in an authorized session
   and record its result against the reviewed lockfile before resubmitting.
 
+### refactor (round 2)
+
+Developer (Claude Sonnet), on the park after `### review`. **Not complete, not submitted:** two of
+the three findings are fixed; the standalone `npm audit` is still missing. **`package.json` changed**
+(the `build:types` script, directive `runner`); `package-lock.json` did not.
+
+- `npx --no-install wingfoil --version` → `0.3.2`.
+- **Before the fixes**, at `0fb2afc`, with a temporary probe `test/zz-probe.test.js`: `npm test` →
+  169 tests, 167 pass, 2 fail (the entry module exported no name; after a source was removed the
+  dry-run pack of a temporary copy still listed `types/removed.d.ts`).
+- **Contract**, commit `e24dfd4`: `src/index.js` exports the six names of
+  `trunk:spec-001-dfd-llm-library-specification` § 3.8 with JSDoc. `createClient` and `checkConfig`
+  reject as not implemented; `ConfigError` and `UnknownCallError` hold `issues` and `callId`;
+  `configSchemaPath` and `callSchemaPath` are the absolute paths where § 4.4 puts the schemas, which
+  are not written yet. The paths come from `import.meta.dirname`, so no `node:` import and no
+  `@types/node` are needed. README's status line follows.
+- **Packaging**, commit `6d505ae`: `build:types` removes `types/` before `tsc` writes it, so every
+  caller of the script, `prepack` included, starts from an empty directory.
+- **With the fixes**, the same probe: `npm test` → 169 tests, 169 pass, then `typecheck` ran with no
+  error. The probe asserted the six names, the two paths, the rejections, the error properties, and
+  that the pack of the copy lists `types/index.d.ts` and not `types/removed.d.ts`. It was then
+  removed, not committed: the tests are the tester's.
+- **At `6d505ae`:** `npm test` → 167 tests, 167 pass, 0 fail, 0 skipped; `npm run typecheck` → no
+  error; `git status --porcelain --ignored` → only `!! node_modules/` and `!! types/`.
+- **Security evidence, open:** `npm audit` in `<worktree>` → refused in this run (`This command
+  requires approval`), so there is no result, and no other command was used in its place. It needs a
+  session that may run it: from `<worktree>` at `6d505ae`, `npm audit`, its output recorded here.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
 
-- `build:types` does not empty `types/` before writing. By inference, not run (unverified), the
-  declaration of a source file later removed or renamed would stay there and be packed from that
-  checkout.
+- `build:types` did not empty `types/` before writing; the review reproduced the stale declaration,
+  fixed in `6d505ae` (`### refactor (round 2)`). No committed test covers it, nor the export set,
+  which is `trunk:task-010-the-client-its-errors-and-the-exports`'s.
+- Since `6d505ae` the pack test, through `prepack`, removes and rewrites the checkout's `types/`
+  while other test files run. By inference (unverified), a later test that reads the root `types/`
+  inside `node --test` could race with it.
 
 - `@types/node` is not a dependency of the project. With a temporary `src/probe.js` importing
   `node:os`, `npm run typecheck` failed with `TS2591: Cannot find name 'node:os'` (the file was then
