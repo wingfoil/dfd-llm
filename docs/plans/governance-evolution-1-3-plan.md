@@ -196,3 +196,101 @@ there is no retrospective point to rule. "Read" means read from the code, not ru
   the home is level.
 - **P9.** Nothing else changes; the other **For the retrospective** notes (task-001, task-002) stay
   for the retrospective.
+
+### apply
+
+Facilitator (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. **Not complete:** the amendments of P6
+and P8 step 2 are refused to an agent. `npx --no-install wingfoil --version` → `0.3.2`. Rules
+`trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`.
+
+#### Done
+
+| Point | Change | Commit |
+|---|---|---|
+| P1 | `dna.yaml` 2: the source and test paths | `e7c180d` |
+| P2 | `bindings.yaml` 3, `dev-loop.yaml` 3: `types`; D7 of `pack-deviations.md` 1.3 | `ea30fb7` |
+| P3 | the four `project-*` directives, `roles.yaml` 3; D17 | `ebc7390` |
+| P4 | the approver's, found done: the lines are in `config/runner.yaml` | `bf2a1a1` |
+| P5 | `AGENTS.md`: Commands, and the four directives | `2604098` |
+| P7 | D7 and D17 above; under "For WingFoil", the `memory amend` refusal | `021dafb` |
+
+#### Evidence
+
+- `node scripts/checks/governance-valid.mjs` → `ok: the configuration loads with no diagnostic (7
+  loaders)`, after the commits of P1, P2, P3 and again at `021dafb`. It also shows P4's entry for it
+  works headless.
+- The check cannot pass before a commit: on the uncommitted `dna.yaml` it exited 1 with
+  `W_UNCOMMITTED_INPUTS`. So each change was committed locally and checked next; nothing was pushed.
+- `npx --no-install wingfoil directives list --format json` → `"warnings":[]`.
+- `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` → loads with the changed `dev-loop`
+  (first step `dev-loop.start@task:task-002-canonical-json-and-the-validator-factories`).
+- `npm test` → 172 tests, 172 passed, 0 failed (run with P1 … P3 committed and P5 in the working
+  tree); `npm run typecheck` → no error; `npm run test:checks` → 13 passed, 0 failed.
+- Not run: the `types` check by the runner, `npm run test:runner`, `npm audit`.
+- `package.json` and `package-lock.json` are unchanged (`git diff 16ac44c --stat`).
+
+#### Not done
+
+- `npx --no-install wingfoil memory amend task-004-the-configuration-and-its-form-check --dry-run
+  --reason "dl-004 P6"`, on a trial edit then undone → exit 1, `error: user not authorized to
+  approve type 'task'`. The dry run wrote nothing. By `dist/core/index.js` line 1510 every
+  amendment asks for that authority (read). dl-004 says: "If an amendment is refused, `apply` stops
+  and says so."
+- So these are not made: spec § 2.1 and task-006's Acceptance (P6), task-004's `needs` on task-006
+  (P6), and dl-004 in the `needs` of tasks 002 … 011 (P8 step 2).
+- P7's conflict between the built-ins' override advice and `governance-valid` is **not written**: it
+  was not reproduced (the runner's permissions refused the scratch clone), and P7 writes it only if
+  reproduced. D17 names the choice without claiming it.
+
+#### For the approver: the amendments
+
+**Do not close `N-014`, `N-015`, `N-016` before these are on `origin/main` and in the runner home:**
+by the workflow, the starts of tasks 002, 006 and 007 are already on the frontier.
+
+In `<trunk checkout>`, on a clean `main`, in your own session. The `sed` expressions are
+**unverified** (the run was refused `sed`; their anchor lines were found once each by search);
+`git diff` after each, or `memory amend … --dry-run`, shows the edit.
+
+```sh
+git pull --ff-only
+DL=dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node
+
+# P6: the specification, § 2.1
+S=docs/memory/tech-spec/spec-001-dfd-llm-library-specification.md
+sed -i 's/^\*\*Version:\*\* 1\.0 · \*\*Date:\*\* 2026-12-04 ·/**Version:** 1.1 · **Date:** 2026-12-05 ·/' "$S"
+sed -i '/^- \*\*Schemas\*\* are JSON Schema/i - **Development dependency:** `@types/node`, major 22 (the `engines` floor), pinned to an exact version in `package.json` and the lockfile by `trunk:task-006-the-default-transport`, after `npm audit` (`trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node` P6).' "$S"
+npx --no-install wingfoil memory amend spec-001-dfd-llm-library-specification --reason "trunk:$DL P6: name @types/node in section 2.1"
+
+# P6 and P8: task-006, its Acceptance and its needs
+T=docs/memory/task/task-006-the-default-transport.md
+sed -i '/^- \*\*Documentation:\*\* JSDoc on the transport/i - `@types/node` is added as a development dependency, major 22, pinned exact in `package.json` and `package-lock.json`, after `npm audit` (spec § 2.1; `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node` P6). The task checks the exact version to pin, whether TypeScript `7.0.2` also needs `types: ["node"]` in `tsconfig.json`, and whether the published declarations then refer to Node.js types; if they do, it raises an ADR.' "$T"
+sed -i "s/^\(needs: \[.*\)\]\$/\1, $DL]/" "$T"
+npx --no-install wingfoil memory amend task-006-the-default-transport --reason "trunk:$DL P6, P8: add @types/node; need the change"
+
+# P6 and P8: task-004 needs task-006 too
+T=docs/memory/task/task-004-the-configuration-and-its-form-check.md
+sed -i "s/^\(needs: \[.*\)\]\$/\1, task-006-the-default-transport, $DL]/" "$T"
+npx --no-install wingfoil memory amend task-004-the-configuration-and-its-form-check --reason "trunk:$DL P6, P8: need task-006 and the change"
+
+# P8: the other tasks
+for T in docs/memory/task/task-0{02,03,05,07,08,09,10,11}-*.md; do
+  sed -i "s/^\(needs: \[.*\)\]\$/\1, $DL]/" "$T" &&
+  npx --no-install wingfoil memory amend "$(basename "$T" .md)" --reason "trunk:$DL P8: need the change" || break
+done
+git push
+```
+
+Then:
+
+1. Bring the runner home level.
+2. Close the notice of this blocked step, so `apply` runs again: it checks the amendments and records
+   the step.
+3. P8 steps 3 and 4 as the decision-log says (the three worktrees are still there: `git worktree
+   list`).
+
+#### For the retrospective
+
+- A decision-log and a plan gave `memory amend` to an agent, which WingFoil refuses; the tasks'
+  Context says the same ("added with `memory amend`").
+- Directive `wingfoil-cli` asks for `governance-valid` to pass before a governance change is
+  committed, while the check rejects any uncommitted configuration change.
