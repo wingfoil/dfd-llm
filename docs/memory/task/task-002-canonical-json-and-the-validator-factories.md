@@ -211,9 +211,35 @@ followed by a tester read-scope failure. `git log -5 --format='%h %s'` in `<work
   and the final typecheck await green.
 - `git status --short --branch` in `<worktree>` showed only the task branch header after the run.
 
+### green
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. Commits `fdc7517` (`src/json.js`) and
+`d6f6bb3` (`src/schema.js`) implement the two modules of Design for
+`trunk:task-002-canonical-json-and-the-validator-factories`, with JSDoc on every export.
+`src/index.js`, the tests, `package.json`, the lockfile and `README.md` are unchanged.
+
+- **Added to Design:** `createCallSchemaValidator` declares `$anchor` (`addKeyword('$anchor')`).
+  The first `npm test` of this step → 186 tests, 185 passed, 1 failed (`call roots can reuse an id
+  and resolve their own anchor and reference`: `strict mode: unknown keyword: "$anchor"`, Ajv
+  `8.20.0` as `package.json` pins it). `$anchor` is a draft 2020-12 keyword, and
+  `trunk:spec-001-dfd-llm-library-specification` § 5.4 has a schema mean what it means standing
+  alone. No schema is rewritten, and the options of § 5.4 are as specified.
+- **Design's Unverified item:** `Ajv2020` is imported by name (`import { Ajv2020 } from
+  'ajv/dist/2020.js'`); the type stages of `npm test` pass without `@types/node`.
+- Evidence, in `<worktree>`:
+  - `npm test` after the fix → 186 tests, 186 passed, 0 failed, 0 skipped; run again with its
+    output discarded → exit 0 (`build:types`, the tests, `typecheck`);
+  - `git diff --stat 5366d7e HEAD` → `src/json.js` and `src/schema.js` only, so red's test files
+    are unchanged;
+  - `npx --no-install wingfoil --version` → `0.3.2`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
 
+- Unverified, from green: a call schema with Ajv's `$async: true` may compile into a validate
+  function that returns a promise, which a caller testing the result for truth would read as valid.
+  `trunk:spec-001-dfd-llm-library-specification` § 5.4 does not mention it; no test was run on it.
+  For review, and for the tasks that call `compileCallSchema`.
 - Notices N-012 and N-013 were closed as solved while the `needs` they name were unchanged (see
   `start (round 2, not pulled)`).
