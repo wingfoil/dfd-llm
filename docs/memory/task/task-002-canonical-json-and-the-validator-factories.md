@@ -70,6 +70,30 @@ building, code-unit sorting, and the Ajv factories that turn validator errors in
 (`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
 check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
 
+### start (blocked, not pulled)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. The task stays in `backlog`:
+  `memory submit` was not run. This task's Context says it is not started before the
+  `governance-evolution` that follows `trunk:task-001-initialise-the-javascript-project` is in its
+  `needs`; `trunk:spec-001-dfd-llm-library-specification` § 2.3 (last paragraph) and
+  `docs/inception.md` § 5 say every other task of 0.1.0 needs that change. No evidence of it was
+  found.
+- Evidence:
+  - `.wingfoil/dna.yaml` still has `paths.sources: []` and `paths.tests: []`;
+  - `.wingfoil/workflows/bindings.yaml` binds no `types` check;
+  - the files under `docs/memory/decision-log/` are `dl-001` (the `tests-red` check), `dl-002` (a
+    red amendment) and `dl-003` (review distinctness and branch names), by their titles; a content
+    search of that folder, the governance-evolution plans, `docs/notices.md` and
+    `docs/pack-deviations.md` for `paths.sources`, `paths.tests`, "types check", "headless
+    permissions" and "project sections" matched nothing;
+  - `wingfoil://workflows/-/status` → one open instance, `sw-life-cycle-1-plan`, with no pending
+    approval;
+  - this file's `needs` is `[task-001-initialise-the-javascript-project]` only.
+- To go on: the approver rules whether the change comes first (the question is in this run's answer).
+  The same note in their Context holds for tasks 003 … 011; `workflow next` also lists
+  `trunk:task-006-the-default-transport` and `trunk:task-007-the-claude-code-adapter` as ready to
+  start.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
