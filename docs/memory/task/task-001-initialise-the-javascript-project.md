@@ -215,6 +215,29 @@ for it and changes no code, no test, `package.json` or `package-lock.json`.
   (`test/project.test.js:97`, `npm test must run test/**/*.test.js`).
 - `git status --porcelain` in `<worktree>`, after the test runs → no output.
 
+### green (round 3)
+
+Developer (Claude Sonnet). **Complete:** with red's amendment `0fb2afc` (Codex, the one
+`trunk:dl-002-red-amendment-of-test-project.test.js-run-the-fixture-s-npm-commands-without-the-outer-node-test-context`
+asks for), the implementation of `2140f8a` passes unchanged. This round changes no code, no test,
+`package.json` or `package-lock.json`; `package.json` and `package-lock.json` did change on the
+branch, in `2140f8a` (directive `runner`).
+
+- `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` in `<trunk checkout>` → next step
+  `dev-loop.green@task:task-001-initialise-the-javascript-project`.
+- `git log --format='%h %an %s' -8` in `<worktree>` → HEAD `0fb2afc` (Codex), then `2140f8a`.
+- `npm test` in `<worktree>` → 167 tests, 167 pass, 0 fail, 0 skipped. This covers the runner's and
+  the checks' tests, the pack case (entry declaration listed, nothing under `test/`), the
+  type-error case for `npm run typecheck` and `npm test`, and the `scripts/**/*.test.mjs` case.
+- `npm run typecheck` and `npm run build:types` in `<worktree>` → both completed without errors.
+- `git status --porcelain --ignored` in `<worktree>` after them → only `!! node_modules/` and
+  `!! types/`: nothing to commit, the declarations are ignored.
+- `git diff c071ff8 HEAD -- package.json` → `yaml` `2.9.1`, `ajv` `8.20.0`, `typescript` `7.0.2`,
+  each exact. `git diff c071ff8 HEAD --stat` does not list `LICENSE`.
+- **For review:** the audit result is still the one `npm install` reported in `### green`
+  (`found 0 vulnerabilities`, 103 packages). A separate `npm audit` has not been run: it was refused
+  there, and this round did not try it again.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
