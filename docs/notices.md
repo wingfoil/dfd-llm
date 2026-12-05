@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-007-the-claude-code-adapter/start/1 -->
+### N-013 · 2026-12-05 · trunk:task-007-the-claude-code-adapter
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-05T13:23:17Z
+- **Line:** trunk
+- **Element:** trunk:task-007-the-claude-code-adapter
+- **Reason:** blocked (run task-007-the-claude-code-adapter/start/1): trunk:task-007-the-claude-code-adapter must not start until the governance-evolution of trunk:spec-001-dfd-llm-library-specification § 2.3 is applied and in its needs; no sign of it was found, and the approver's ruling is already pending in notice N-011
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-013 --how "<what solved it>"`
+
 <!-- key:blocked-trunk-task-006-the-default-transport/start/1 -->
 ### N-012 · 2026-12-05 · trunk:task-006-the-default-transport
 
