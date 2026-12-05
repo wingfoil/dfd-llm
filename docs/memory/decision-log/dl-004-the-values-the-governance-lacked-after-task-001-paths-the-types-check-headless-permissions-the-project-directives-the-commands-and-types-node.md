@@ -7,7 +7,7 @@ contributor: ""        # optional — who originated this contribution, if not t
 credit: ""             # optional — free-text credit note
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
 id: dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node
-status: in-discussion
+status: ready
 ---
 
 ## Context
