@@ -35,20 +35,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Reason:** blocked (run task-006-the-default-transport/start/2): the governance-evolution of bootstrap.md § 11 step 9 that N-012 reports as applied is not on main (task-006 needs only task-001, no decision-log beyond dl-003, paths.sources and paths.tests empty, no types check), so trunk:task-006-the-default-transport stays in backlog; same gap as open notice N-014
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-015 --how "<what solved it>"`
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:blocked-trunk-task-002-canonical-json-and-the-validator-factories/start/2 -->
 ### N-014 · 2026-12-05 · trunk:task-002-canonical-json-and-the-validator-factories
 
-- **Status:** open
+- **Status:** closed 2026-12-05T15:34:52Z — dl-004 applied: paths, types check, project directives, permissions; dl-004 in task-002's needs; stale worktree removed
 - **Kind:** blocked
 - **Opened:** 2026-12-05T13:29:37Z
 - **Line:** trunk
 - **Element:** trunk:task-002-canonical-json-and-the-validator-factories
 - **Reason:** blocked (run task-002-canonical-json-and-the-validator-factories/start/2): the governance-evolution required by the N-011 ruling (spec-001 § 2.3) is not applied on main, so task-002 must stay in backlog; notices N-012 and N-013 say it was applied, but the repository does not show it
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-014 --how "<what solved it>"`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:blocked-trunk-dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node/apply/1 -->
 ### N-018 · 2026-12-05 · trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node
