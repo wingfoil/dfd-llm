@@ -263,6 +263,40 @@ branch stays at `0fb2afc`; `package.json` and `package-lock.json` did change on 
   - **`src/index.js`:** `trunk:spec-001-dfd-llm-library-specification` § 2.3 says it holds "at first
     the exported names with their JSDoc"; it holds an empty export, as the Design chose.
 
+### review
+
+Reviewer (Codex). Reviewed `trunk:task-001-initialise-the-javascript-project` at task-branch
+commit `0fb2afc` against `trunk:spec-001-dfd-llm-library-specification` § 2.1–2.3 and § 3.8.
+Rejected for the contract, packaging and audit evidence findings below.
+
+- `npx --no-install wingfoil --version` → `0.3.2`. `npx --no-install wingfoil workflow next sw-life-cycle-1-plan`
+  in `<trunk checkout>` selected `dev-loop.review@task:task-001-initialise-the-javascript-project`
+  with record evidence pending. `npx --no-install wingfoil memory history task-001-initialise-the-javascript-project`
+  showed no previous park.
+- `git diff c071ff8 HEAD --` in `<worktree>` showed the pinned manifest and lockfile, the JSDoc
+  entry module, the compiler settings, the test changes, the ignore rule and the README. The diff
+  did not touch the licence or the governance. `git diff --check c071ff8 HEAD` → exit 0.
+- `npm test` in `<worktree>` → exit 0, 167 passed, 0 failed, 0 skipped. The suite exercised the
+  JavaScript type-error path, both test globs and the dry-run pack contents. Afterwards,
+  `git status --porcelain --ignored` listed only `!! node_modules/` and `!! types/`.
+- **Contract.** `src/index.js:7` is an empty export. In a temporary copy using the branch's
+  manifest and source, `npm run test:review` asserted the six 0.1.0 names from specification § 3.8
+  and received an empty list. Section 2.3 calls for those names with JSDoc in the first task.
+  Put the release's documented names in the package entry module. The implementations and
+  full API test have their own acceptance in `trunk:task-010-the-client-its-errors-and-the-exports`.
+- **Packaging determinism.** In the same copy, `npm run build:types` → exit 0 with an additional
+  `src/removed.js`. After removing that source, `npm run test:review` → exit 1 with both the
+  export assertion and the stale-declaration assertion failing. The latter ran
+  `npm pack --dry-run --json`, found `types/index.d.ts` and also found `types/removed.d.ts`.
+  The manifest's `files` includes the whole `types/` directory, and its sole `prepack` hook calls
+  `build:types`. Regenerate the declaration directory from scratch in `build:types` so every
+  caller gets output from the current source, as § 2.2 requires.
+- **Security evidence.** The Acceptance calls for the result of `npm audit`. The green and
+  refactor entries record the install-time audit result and the refusal of the standalone
+  command. `sed -n '68,108p' config/runner.yaml` showed no explicit audit permission, and
+  `package.json` has no audit script. Run `npm audit` from `<worktree>` in an authorized session
+  and record its result against the reviewed lockfile before resubmitting.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
