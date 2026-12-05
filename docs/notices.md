@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node/apply/1 -->
+### N-018 · 2026-12-05 · trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-05T14:42:55Z
+- **Line:** trunk
+- **Element:** trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node
+- **Reason:** blocked (run dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node/apply/1): `memory amend` needs approval authority (`user not authorized to approve type 'task'`), so the approver must run the amendments of P6 and P8 step 2 of trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node; the commands are under "### apply" in docs/plans/governance-evolution-1-3-plan.md (commit 1402943); P1-P3, P5 and the reproduced part of P7 are committed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-018 --how "<what solved it>"`
+
 <!-- key:blocked-trunk-task-007-the-claude-code-adapter/start/2 -->
 ### N-016 · 2026-12-05 · trunk:task-007-the-claude-code-adapter
 
