@@ -183,3 +183,33 @@ not block the review. `config/runner.yaml` is the approver's to change, or the d
 - **P4.** Add the two runner reports.
 - **P5.** Rule on the task branch name: align the configuration or the directive, or leave it for
   later with the reason. The approver did not ask for this one.
+
+### apply
+
+Facilitator (Claude Sonnet), applying
+`trunk:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says`.
+The approver's ruling at the gate approves it as written. `npx --no-install wingfoil --version` →
+`0.3.2`.
+
+- **P1, done** (commit `82fa4ef`): `.wingfoil/workflows/custom/dev-loop.yaml` `version: 2`, `review`
+  `distinct_from: [green, refactor]`; `mode: fresh` unchanged.
+- **P2, done** (same commit): `docs/pack-deviations.md` 1.2, D4, including the claim about `red`.
+- **P4, done** (same commit): the two reports under "For WingFoil and its templates".
+- **P5, found done by the approver:** `git log -4 -- config/runner.yaml` shows `9fbe91d` (Roberto
+  Pompermaier, `task_branch: "trunk/{id}"`); `git worktree list` shows the task's worktree on
+  `trunk/task-001-initialise-the-javascript-project` at `0fb2afc`; `git branch -a` shows no
+  `claude-sonnet/` branch.
+- **The running instance:** at `82fa4ef`, `npx wingfoil workflow next sw-life-cycle-1-plan` still
+  asks for `dev-loop.review` of `trunk:task-001-initialise-the-javascript-project` (`in-review`).
+- **`governance-valid`, the script not run:** `node scripts/checks/governance-valid.mjs` was refused
+  by this session's permissions. Its seven loaders were run one by one with `--format json`, as
+  `npx wingfoil …` (`workflow list --all`, `workflow status`, `workflow next`, `dna show team`,
+  `directives list`, `memory search`, `agent list`): each answered, with no non-empty `diagnostics`
+  or `warnings` seen. They ran after commit `82fa4ef`, since WingFoil reads the configuration at
+  `HEAD`; the decision-log asked for the check to pass before the commit, which was not met in
+  that form.
+- **Not run:** the runner, `npm test`, `runner-manifest` (neither commit of this step changes a
+  runner file). That the runner now launches the review is **unverified**.
+- **Left for the approver (P3):** after the runner's push, bring the runner home level with the
+  command the runner's log names; then close `N-008`:
+  `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-008 --how "<what solved it>"`.
