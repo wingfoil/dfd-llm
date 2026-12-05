@@ -13,20 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:blocked-trunk-task-007-the-claude-code-adapter/start/2 -->
 ### N-016 · 2026-12-05 · trunk:task-007-the-claude-code-adapter
 
-- **Status:** open
+- **Status:** closed 2026-12-05T15:35:08Z — dl-004 applied; dl-004 in task-007's needs; stale worktree removed
 - **Kind:** blocked
 - **Opened:** 2026-12-05T13:31:18Z
 - **Line:** trunk
 - **Element:** trunk:task-007-the-claude-code-adapter
 - **Reason:** blocked (run task-007-the-claude-code-adapter/start/2): the governance-evolution of bootstrap.md § 11 step 9 that closed notice N-013 reports as applied is not on main (task-007 needs only task-001, no decision-log beyond dl-003, paths.sources and paths.tests empty), so trunk:task-007-the-claude-code-adapter stays in backlog; same gap as notices N-014 and N-015
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-016 --how "<what solved it>"`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:blocked-trunk-task-006-the-default-transport/start/2 -->
 ### N-015 · 2026-12-05 · trunk:task-006-the-default-transport
