@@ -24,20 +24,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Reason:** blocked (run task-007-the-claude-code-adapter/start/1): trunk:task-007-the-claude-code-adapter must not start until the governance-evolution of trunk:spec-001-dfd-llm-library-specification § 2.3 is applied and in its needs; no sign of it was found, and the approver's ruling is already pending in notice N-011
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-013 --how "<what solved it>"`
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:blocked-trunk-task-006-the-default-transport/start/1 -->
 ### N-012 · 2026-12-05 · trunk:task-006-the-default-transport
 
-- **Status:** open
+- **Status:** closed 2026-12-05T13:28:17Z — governance-evolution of bootstrap.md § 11 step 9 applied; its decision-log is in task-006's needs
 - **Kind:** blocked
 - **Opened:** 2026-12-05T13:22:17Z
 - **Line:** trunk
 - **Element:** trunk:task-006-the-default-transport
 - **Reason:** blocked (run task-006-the-default-transport/start/1): trunk:task-006-the-default-transport must not start until the governance-evolution of trunk:spec-001-dfd-llm-library-specification § 2.3 is applied and in its needs; it has not been raised, and the approver's ruling is already pending in notice N-011
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-012 --how "<what solved it>"`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:decision-trunk-task-002-canonical-json-and-the-validator-factories/start/1 -->
 ### N-011 · 2026-12-05 · trunk:task-002-canonical-json-and-the-validator-factories
