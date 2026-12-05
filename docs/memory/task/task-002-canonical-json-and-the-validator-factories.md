@@ -94,6 +94,33 @@ check execution-notes refuses red, green, refactor or review without a non-empty
   `trunk:task-006-the-default-transport` and `trunk:task-007-the-claude-code-adapter` as ready to
   start.
 
+### start (round 2, not pulled)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. The task stays in `backlog`:
+  `memory submit` was not run. The approver approved notice N-011 (`docs/notices.md`): tasks
+  002 … 011 stay unstarted until the `governance-evolution` of
+  `trunk:spec-001-dfd-llm-library-specification` § 2.3 is applied, and its apply adds the
+  decision-log id to their `needs`. That apply was not found at `main` `ea941db`.
+- Evidence:
+  - `.wingfoil/dna.yaml` lines 48-49: `sources: []`, `tests: []`;
+  - a search of `.wingfoil/workflows/bindings.yaml` for `types|tests-red|check` shows no `types`
+    check;
+  - `docs/memory/decision-log/` holds `dl-001`, `dl-002` and `dl-003` only; `docs/plans/` holds no
+    `governance-evolution` plan after `governance-evolution-1-2-plan`;
+  - `git log -3 -- .wingfoil docs/memory/decision-log` → newest `82fa4ef`,
+    2026-12-05T12:44:42+01:00, the apply of `trunk:governance-evolution-1-2-plan`, which is older
+    than the ruling (closed 2026-12-05T13:28:04Z);
+  - this file's `needs` is still `[task-001-initialise-the-javascript-project]`, as is that of
+    `trunk:task-006-the-default-transport` and `trunk:task-007-the-claude-code-adapter`.
+- Mismatch to check: notices N-012 and N-013 were closed with "governance-evolution of
+  bootstrap.md § 11 step 9 applied; its decision-log is in task-00N's needs". The evidence above
+  does not show it in this checkout. If it was applied elsewhere, it has not reached `main` here.
+- To go on: the `governance-evolution` is raised, approved and applied on `main`, with the
+  `memory amend` of the `needs`; then this step is run again.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
+
+- Notices N-012 and N-013 were closed as solved while the `needs` they name were unchanged (see
+  `start (round 2, not pulled)`).
