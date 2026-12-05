@@ -7,7 +7,7 @@ phase: "1-2"
 element: ""
 parent: ""
 id: governance-evolution-1-2-plan
-status: active
+status: done
 ---
 
 ## Context
