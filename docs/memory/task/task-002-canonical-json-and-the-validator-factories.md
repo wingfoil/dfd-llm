@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -232,6 +232,25 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. Commits `fdc7517` (`
   - `git diff --stat 5366d7e HEAD` → `src/json.js` and `src/schema.js` only, so red's test files
     are unchanged;
   - `npx --no-install wingfoil --version` → `0.3.2`.
+
+### refactor
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. Commit `55856a9` names the two-space
+indent of canonical JSON once (`indentUnit` in `src/json.js`) instead of writing it in two
+functions, for `trunk:task-002-canonical-json-and-the-validator-factories`. Nothing else changed:
+`src/schema.js`, the tests, the public surface and `README.md` are as green left them. The task is
+then submitted to `in-review`.
+
+- Evidence, in `<worktree>`:
+  - `npm test` before the change, at `d6f6bb3` → exit 0, 186 tests, 186 passed, 0 failed, 0
+    skipped;
+  - `npm test` after the change, committed as `55856a9` → exit 0, 186 tests, 186 passed, 0 failed,
+    0 skipped (`build:types`, the tests, `typecheck`);
+  - `git diff --stat 5366d7e HEAD` → `src/json.js` and `src/schema.js` only, so red's test files
+    are unchanged;
+  - `npx --no-install wingfoil --version` → `0.3.2`.
+- The `$async` item under **For the retrospective** is left as it is: handling it would change
+  behaviour, which this step does not do. It stays unverified.
 
 ### For the retrospective
 
