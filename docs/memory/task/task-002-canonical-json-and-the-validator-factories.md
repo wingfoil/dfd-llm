@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: backlog
+status: in-progress
 ---
 
 ## Context
@@ -64,6 +64,43 @@ building, code-unit sorting, and the Ajv factories that turn validator errors in
 
 <!-- Filled at the start of the work. -->
 
+Two modules, as `trunk:spec-001-dfd-llm-library-specification` § 13 cuts them; neither imports a
+`node:` module, and `src/index.js` exports neither (the public surface does not change). The names
+below are what red and green meet on; they are internal and no contract.
+
+### `src/json.js` (imports nothing)
+
+| Export | Does |
+|---|---|
+| `canonicalJson(value)` → `string` | the canonical JSON of a JSON value (§ 6.1) |
+| `deepCopy(value)` → the same type | a copy of a JSON value sharing no object or array with it |
+| `jsonPointer(...segments)` → `string` | the RFC 6901 pointer of the segments (strings or numbers), `~` written `~0` and `/` written `~1`; `''` for none |
+| `compareCodeUnits(a, b)` → `number` | negative, zero or positive, comparing with `<` and `>`, never `localeCompare` |
+| `sortIssues(issues)` → `Issue[]` | a new array sorted by `file`, then `path`, then `code`; the input is left as it is |
+
+- `canonicalJson` writes the text itself, recursively, and uses `JSON.stringify` only for keys and
+  primitive values. Rebuilding an object with its keys sorted and stringifying that would not do:
+  by ECMAScript's property order, integer-like keys (`"2"`, `"10"`) come first, in numeric order,
+  whatever order they were added in. Empty objects and arrays are `{}` and `[]`, as
+  `JSON.stringify` writes them.
+- `deepCopy` keeps a key named `__proto__` as an own property.
+
+### `src/schema.js` (imports `ajv/dist/2020.js` and `src/json.js`)
+
+| Export | Does |
+|---|---|
+| `createCallSchemaValidator()` → `Ajv2020` | a new instance with the options of § 5.4 for a call file's schemas |
+| `createStrictValidator()` → `Ajv2020` | a new instance with the options of § 5.4 for the meta-schemas and the envelope |
+| `compileCallSchema(schema)` → validate function | compiles the schema as a root, in a new call-schema validator; throws Ajv's error when it does not compile |
+| `errorsToIssues(errors, { file, pointer })` → `Issue[]` | one issue per validator error: `file` as given, `path` the `pointer` followed by the error's `instancePath`, `code` `form-invalid`, `severity` `error`, and the message; sorted with `sortIssues` |
+
+- `Issue` is the typedef `src/index.js` already declares.
+- A message names the failing keyword and what it expected: Ajv's own English message, plus the
+  parameter it leaves out (the allowed values, the name of the additional property).
+- Nothing is rewritten before compiling, and no instance is shared or cached.
+- **Unverified:** that the import of `Ajv2020` and Ajv's declarations pass `npm run typecheck`
+  without `@types/node`; green finds out.
+
 ## Execution Notes
 
 <!-- Every dev-loop step adds its own entry, a heading that starts with the step's name
@@ -117,6 +154,27 @@ check execution-notes refuses red, green, refactor or review without a non-empty
   does not show it in this checkout. If it was applied elsewhere, it has not reached `main` here.
 - To go on: the `governance-evolution` is raised, approved and applied on `main`, with the
   `memory amend` of the `needs`; then this step is run again.
+
+### start (round 3, pulled)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-05. The block of round 2 is gone
+  (notice N-014, closed): the task is pulled to `in-progress` by `memory submit`, and Design is
+  filled. No code or test was written, and no test or check was run in this step.
+- Evidence, read on `main` at `b4b70c5` before the submit:
+  - `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`
+    is `ready` and in this task's `needs`; `trunk:task-001-initialise-the-javascript-project` is
+    `done`;
+  - `.wingfoil/dna.yaml` lines 48-49: `sources: [src/, schemas/, bin/]`, `tests: [test/]`;
+    `.wingfoil/workflows/bindings.yaml` lines 18-20 bind `types`;
+  - the `status` lines under `docs/memory/task/` show tasks 002 … 011 in `backlog`, so the
+    `in-progress` limit has room;
+  - `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` → next step
+    `dev-loop.start` on this task;
+  - in the task's worktree, `git log --oneline -4` → head `b4b70c5`, and `git status --short
+    --branch` → clean, on `trunk/task-002-canonical-json-and-the-validator-factories`;
+    `npx --no-install wingfoil --version` → `0.3.2`.
+- The last Context bullet says the decision-log did not exist when the task was written; it is now
+  in `needs` (above).
 
 ### For the retrospective
 
