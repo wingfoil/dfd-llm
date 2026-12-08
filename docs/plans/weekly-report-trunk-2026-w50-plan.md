@@ -7,7 +7,7 @@ phase: "trunk-2026-w50"
 element: ""
 parent: ""
 id: weekly-report-trunk-2026-w50-plan
-status: draft
+status: active
 ---
 
 ## Context
