@@ -224,6 +224,33 @@ a `\r`. Design says the same. This changes behaviour, so it is a `fix` commit, n
 - `git log -1 --format=%h%n%an%n%B` showed `c24f679`, author `Claude Sonnet`, with both trailers.
   `git status --short --branch` showed only the task branch header.
 
+### review (round 2)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Accepted `c24f679` for
+`trunk:task-005-the-prompt` against its Acceptance, Cases and Design and
+`trunk:spec-001-dfd-llm-library-specification` § 4.3, § 6.1 and § 6.3.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` exited 0 and reported `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0 and listed this review
+  as ready with `record` evidence pending.
+- In <worktree>, `npm test` exited 0 with 281 passing tests, declaration generation and
+  typechecking. A separate `npm run typecheck` exited 0. The suite pins the complete prompt with
+  and without examples, and exercises answer validation with both an absent and a false state schema.
+- `git diff 0cafa90..HEAD` shows LF normalization of CRLF and lone CR before trimming the prose
+  section, plus eight regression tests. `NODE_OPTIONS=--import=<temporary probe> npm test` exited 0
+  with 284 passing tests. The three probe cases parsed CRLF YAML containing an escaped lone CR,
+  mixed escaped line endings, or a block scalar. Each produced the expected prose with LF line ends
+  and kept the literal CR in the JSON input escaped. An earlier `npm run test -- <temporary probe>`
+  exited 1 with TS5042 because the script forwarded the path to the typecheck command.
+- `git diff --name-status 2537f35 HEAD -- test` listed only the added line-ending tests.
+  `git diff --check main...HEAD` exited 0. The source diff shows JSDoc on the internal exports,
+  the § 6.1 comment on the fixed instructions, and shared envelope and state schemas for the
+  prompt and the answer check. The package and lockfile agree on all four exact direct dependency
+  pins (`cat package.json`, `sed -n '1,55p' package-lock.json` and the lockfile resolution entries
+  for Ajv, TypeScript, WingFoil and YAML).
+- The override assertion is in the Acceptance and Cases of
+  `trunk:task-009-one-call-input-override-run-and-outcome`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
