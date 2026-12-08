@@ -530,6 +530,49 @@ did. Red's tests (`8e5a2d7`) are untouched.
   - the outcome still waits for the removal done before the first thing left behind, and for a call
     that never returns.
 
+### review (round 5)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed
+`trunk:task-006-the-default-transport` at `1066ba8` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` § 6.2 and § 7.1, and
+`trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0`. Reject for containment
+and outcome delivery. Raised `trunk:adr-005-choose-the-run-directory-teardown-strategy`
+under `adr-bounds` because both causes recur after rejection.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this review as
+  ready with `record` evidence pending. `npx --no-install wingfoil memory search containment`
+  and `npx --no-install wingfoil memory search cleanup` found this task and the ready
+  decision-log. The previous containment rejects are in `59a9505` and `33f9a6f`; the
+  previous outcome-delivery reject is in `33f9a6f`.
+- In <worktree>, `npm test` exited 0 with 204 passed, 0 failed and 0 skipped. The suite
+  exercised spawn rejection, nonzero exit, timeout, group termination, and the red cleanup
+  cases. `npm run typecheck` and `git diff --check main...HEAD` each exited 0.
+- `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  confirms `@types/node` is pinned to `22.20.7` as a development dependency, with matching
+  lockfile entries and `types: ["node"]`. The transitive development package `undici-types`
+  is locked at `6.21.0`. The manifest and lockfile direct pins agree, including WingFoil.
+  `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory' types` found no matches
+  after the declaration build.
+- **Filesystem containment (C4, C6).** `src/transport.js:232–248,279–336` checks identity
+  before each mutation. A concurrent writer can move a directory before the mutation
+  executes. A held handle still identifies the moved directory; removal by name uses the
+  name's current entry. The no-handle walk uses the same split. Source inspection only.
+  `rg -n 'withRunDirectory|O_NOFOLLOW|chmodSync\(|unlinkSync\(|rmdirSync\(|rm\(.*recursive|setTimeout\(|process\.kill\(' src test/transport.test.js test/fixtures/transport-agent.js test/fixtures/transport-silence.js`
+  located the shared guard and its three mutation sites. The strategy must enforce
+  containment across the operation or establish exclusive control of the tree.
+- **Outcome delivery (C5).** `src/transport.js:279–292,333–375` holds the outcome until
+  cleanup completes or reports its first failure. A stalled I/O operation can delay it.
+  `npm run test -- test/transport-review-delivery-probe.test.js` exited 1 with 204 passed,
+  2 failed and 0 skipped. The temporary probe held a directory read before returning
+  `EIO`; both callback outcomes were pending until that read was released. The committed
+  cases in `test/transport.test.js:325–390` delay closing handles after the terminal condition.
+  Give the original result or error a completion path independent of failing cleanup I/O.
+  The probe was removed and `git status --short --branch` showed only the worktree branch.
+- The ADR draft and its origin are committed at `253efad`. Its Context records the
+  architectural options and the feasibility and cost questions. No package or source
+  changes were made in this review.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
