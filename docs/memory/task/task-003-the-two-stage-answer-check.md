@@ -140,6 +140,19 @@ and the parsed-value entry point. The existing suite provided the baseline.
   `44d71f5` with both required trailers. `git status --short --branch` showed only the task branch
   header after committing the tests.
 
+### green
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commit `5b09db7` on
+`trunk/task-003-the-two-stage-answer-check` adds `src/answer.js` as the Design cuts it
+(`checkAnswer`, `checkAnswerValue`, JSDoc on both), for `trunk:task-003-the-two-stage-answer-check`.
+
+- `npm test` in `<worktree>` exited 0: 240 tests, 240 passed, 0 failed (the 216 of the red baseline
+  and the 24 new cases), then the typecheck.
+- `git diff --stat 44d71f5 HEAD` lists `src/answer.js` alone: no test, `src/index.js` or README
+  change.
+- The Design's unverified point holds: the envelope schema compiles with `createStrictValidator()`,
+  its replaced `const` included (the envelope cases of `test/answer.test.js` pass in that `npm test`).
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
