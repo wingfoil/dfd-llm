@@ -166,11 +166,23 @@ for (const [kind, keywords] of /** @type {const} */ ([
  */
 const refusedKeywords = new Set(['$dynamicAnchor', '$dynamicRef', 'unevaluatedProperties']);
 
+/** The keywords beneath which a call schema declares no `$anchor` (adr-003). */
+const anchorlessKeywords = new Set([
+  'contentSchema',
+  'dependentSchemas',
+  'prefixItems',
+  'unevaluatedItems',
+]);
+
+/** The URIs a call schema's `$id` may not resolve to: Ajv would find an inherited member (adr-003). */
+const inheritedNames = new Set(Object.getOwnPropertyNames(Object.prototype));
+
 /**
  * Compiles a call file's schema as a root of its own, in a validator of its own, so that two schemas
  * may declare the same `$id`. Throws when the schema does not compile, or when any of its subschemas,
- * referenced or not, uses a keyword or a member name a call schema may not use, or a `$ref` that does
- * not resolve; the error names what it refuses.
+ * referenced or not, uses a keyword or a member name a call schema may not use, declares an `$id` or
+ * an `$anchor` where it may not, or holds a `$ref` that does not resolve; the error names what it
+ * refuses.
  *
  * @param {AnySchema} schema The schema.
  * @returns {ValidateFunction} Its validate function.
@@ -184,8 +196,9 @@ export function compileCallSchema(schema) {
 /**
  * Checks a schema and every subschema it holds before Ajv compiles it. Ajv does not do it: it skips
  * the definitions no reference reaches, admits keywords of its own (`$async`, `nullable`), ignores a
- * member named `__proto__` and follows references through inherited members. Values that are not
- * schemas are not read, and a malformed one is left to Ajv's meta-schema.
+ * member named `__proto__` and follows references through inherited members. The schema is one
+ * resource, its root (adr-003). Values that are not schemas are not read, and a malformed one is left
+ * to Ajv's meta-schema.
  *
  * @param {unknown} schema The schema.
  * @param {Ajv2020} validator The validator that is to compile it.
@@ -197,21 +210,22 @@ function checkCallSchema(schema, validator) {
     uriResolver.resolve(base, uri.replace(/#\/?$/, ''));
   const resourceUri = (/** @type {string} */ uri) =>
     uriResolver.serialize(uriResolver.parse(uri)).split('#')[0];
-  /** @type {Map<string, unknown>} The resources the schema holds, by URI. */
-  const resources = new Map();
-  /** @type {{ reference: string, base: string, where: string }[]} */
+  const id = isObject(schema) && Object.hasOwn(schema, '$id') ? Reflect.get(schema, '$id') : '';
+  /** The URI every reference of the schema resolves against. */
+  const base = typeof id === 'string' ? resolveUri('', id) : '';
+  const rootUri = resourceUri(base);
+  /** @type {Set<unknown>} The names the schema's `$anchor`s declare. */
+  const anchors = new Set();
+  /** @type {{ reference: string, where: string }[]} */
   const references = [];
 
   /**
    * @param {unknown} node What is at a schema position.
    * @param {string[]} position The pointer segments of that position.
-   * @param {string} parentBase The URI the enclosing schema resolves references against.
+   * @param {boolean} anchorless Whether the position is beneath a keyword that admits no `$anchor`.
    */
-  const visit = (node, position, parentBase) => {
+  const visit = (node, position, anchorless) => {
     if (node === null || typeof node !== 'object') return;
-    const id = Object.hasOwn(node, '$id') ? /** @type {{ $id: unknown }} */ (node).$id : undefined;
-    const base = typeof id === 'string' ? resolveUri(parentBase, id) : parentBase;
-    if (position.length === 0 || base !== parentBase) resources.set(resourceUri(base), node);
     const where = `at "${jsonPointer(...position)}"`;
     for (const [keyword, value] of Object.entries(node)) {
       if (refusedKeywords.has(keyword)) {
@@ -223,28 +237,45 @@ function checkCallSchema(schema, validator) {
       if (holdsNames && isObject(value) && Object.hasOwn(value, '__proto__')) {
         throw new Error(`keyword "${keyword}": member name "__proto__" is not supported, ${where}`);
       }
-      if (keyword === '$ref' && typeof value === 'string') {
-        references.push({ reference: value, base, where });
+      /** @param {string} reason Why the keyword's value is refused. */
+      const refuse = (reason) => {
+        throw new Error(`keyword "${keyword}": ${JSON.stringify(value)} ${reason}, ${where}`);
+      };
+      if (keyword === '$id') {
+        if (position.length > 0) refuse('is supported only at the root of a call schema');
+        if (inheritedNames.has(rootUri)) refuse('names a member of Object.prototype');
       }
+      if (keyword === '$anchor') {
+        if (anchorless) refuse(`is not supported beneath ${[...anchorlessKeywords].join(', ')}`);
+        anchors.add(value);
+      }
+      if (keyword === '$ref' && typeof value === 'string') {
+        references.push({ reference: value, where });
+      }
+      const beneath = anchorless || anchorlessKeywords.has(keyword);
       if (kind === 'schema') {
-        visit(value, [...position, keyword], base);
+        visit(value, [...position, keyword], beneath);
       } else if (kind !== 'value' && value !== null && typeof value === 'object') {
         for (const [name, subschema] of Object.entries(value)) {
-          visit(subschema, [...position, keyword, name], base);
+          visit(subschema, [...position, keyword, name], beneath);
         }
       }
     }
   };
 
-  visit(schema, [], '');
-  // Once every resource is known: a reference may come before the `$id` it names.
-  for (const { reference, base, where } of references) {
+  visit(schema, [], false);
+  // Once every anchor is known: a reference may come before the `$anchor` it names.
+  for (const { reference, where } of references) {
     const uri = resourceUri(resolveUri(base, reference));
-    // A resource the schema does not hold may be one of the draft's meta-schemas.
-    const resource =
-      resources.get(uri) ??
-      (Object.hasOwn(validator.schemas, uri) ? validator.schemas[uri]?.schema : undefined);
-    if (resource === undefined || !fragmentLeadsToSchema(resource, reference)) {
+    let resolves = false;
+    if (uri === rootUri) {
+      resolves = fragmentResolves(schema, anchors, reference);
+    } else if (Object.hasOwn(validator.schemas, uri)) {
+      // One of the draft's meta-schemas, which name only their root, by `$dynamicAnchor`.
+      const meta = /** @type {{ $dynamicAnchor?: unknown }} */ (validator.schemas[uri]?.schema);
+      resolves = fragmentResolves(meta, new Set([meta.$dynamicAnchor]), reference);
+    }
+    if (!resolves) {
       throw new Error(`keyword "$ref": "${reference}" does not resolve to a schema, ${where}`);
     }
   }
@@ -261,22 +292,25 @@ function isObject(value) {
 }
 
 /**
- * Tells whether the JSON Pointer fragment of a reference leads to a schema through own members and
- * schema positions only: Ajv would follow an inherited member, or compile a value (a `default`) as a
- * schema. A fragment that is no pointer names an anchor, which Ajv resolves.
+ * Tells whether the fragment of a reference resolves in the resource it addresses: a name must be one
+ * of the resource's anchors; a JSON Pointer must lead to a schema through own members and schema
+ * positions only, since Ajv would follow an inherited member, or compile a value (a `default`) as a
+ * schema.
  *
  * @param {unknown} resource The schema the reference addresses.
+ * @param {Set<unknown>} anchors The names that schema declares.
  * @param {string} reference The value of a `$ref`.
- * @returns {boolean} `false` when its fragment is a pointer to something else than a schema.
+ * @returns {boolean} `false` when the fragment names nothing, or something else than a schema.
  */
-function fragmentLeadsToSchema(resource, reference) {
+function fragmentResolves(resource, anchors, reference) {
   const hash = reference.indexOf('#');
-  const fragment = hash === -1 ? '' : reference.slice(hash + 1);
-  if (!fragment.startsWith('/')) return true;
+  const fragment = decodeURIComponent(hash === -1 ? '' : reference.slice(hash + 1));
+  if (fragment === '') return true;
+  if (!fragment.startsWith('/')) return anchors.has(fragment);
   let node = resource;
   /** What `node` is: a schema, or the array or map of schemas a keyword holds. */
   let holds = 'schema';
-  for (const escaped of decodeURIComponent(fragment).slice(1).split('/')) {
+  for (const escaped of fragment.slice(1).split('/')) {
     const token = escaped.replaceAll('~1', '/').replaceAll('~0', '~');
     if (node === null || typeof node !== 'object' || !Object.hasOwn(node, token)) return false;
     const next = holds === 'schema' ? keywordKinds.get(token) : 'schema';
