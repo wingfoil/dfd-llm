@@ -299,6 +299,35 @@ exported).
 - After that run, a search of `types/` for `reference|NodeJS|Buffer|node:|ImportMeta` matched
   nothing: the declarations still refer to no Node.js type.
 
+### review
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed `trunk:task-006-the-default-transport`
+at `2348f7e` against its Acceptance and `trunk:spec-001-dfd-llm-library-specification` § 6.2 and
+§ 7.1. Reject for a resource cleanup defect.
+
+- `npx --no-install wingfoil --version` reported `0.3.2`. In <trunk checkout>,
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this review as ready with
+  `record` evidence pending.
+- In <worktree>, `npm test` exited 0 with 182 passed, 0 failed and 0 skipped. The suite exercised
+  early stdin closure, nonzero exit, timeout and group termination, and a missing executable.
+  `npm run typecheck` and `git diff --check main...HEAD` each exited 0.
+- `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  shows the exact `@types/node` `22.20.7` pin in the manifest and lockfile, a locked development-only
+  `undici-types` `6.21.0`, and `types: ["node"]`. The manifest's other direct pins agree with the
+  lockfile, as checked by the dependency test in `npm test`. After the declaration build,
+  `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta' types` found no Node.js type references.
+- `src/transport.js:155–162` suppresses errors from the single recursive removal in `finally`.
+  A temporary probe in `test/transport-review-probe.test.js` wrote one artifact and set its owning
+  directory to mode `0500`. It exercised a successful callback with the run directory read-only
+  and a rejected callback with a nested directory read-only. In both paths the original result
+  or error was preserved and the artifact remained. `npm test` with the probe exited 1 with 182
+  passed and the probe failing on both observations. The probe restored permissions and removed
+  both directories in its own cleanup. It was removed after the run.
+- `rg -n 'process\.kill|setTimeout\(|mkdtemp\(|rm\(.*recursive' src test/transport.test.js test/fixtures/transport-agent.js test/fixtures/transport-silence.js`
+  found one source cleanup path for run directories. Fix the shared teardown so it can restore
+  write access to directories it owns within the run tree and retry removal without following
+  symlinks, while preserving the original callback result or error.
+
 ### For the retrospective
 
 - A group member that holds no pipe, left behind by a child that exits before the timeout, is not
