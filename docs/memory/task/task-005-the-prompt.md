@@ -148,6 +148,21 @@ without input mutation. The Acceptance assigns the override assertion to
   `2537f35` with both trailers. `git status --short --branch` showed only the task branch header
   after the test commit.
 
+### green
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commit `aef37ee` on
+`trunk/task-005-the-prompt` adds `src/prompt.js` with `buildPrompt`, and exports `envelopeSchema`
+from `src/answer.js`, as the Design says. No test, package file or `README.md` was changed.
+
+- JSDoc is on `buildPrompt` and on the exported `envelopeSchema`; the four constant texts carry a
+  comment naming spec § 6.1.
+- `npm test` in <worktree>, on the content then committed as `aef37ee`, exited 0: declarations
+  built, 273 tests, 273 passing, 0 failing, the nine `buildPrompt` cases among them, and the final
+  typecheck passed.
+- `git log -1 --format=%h%n%an%n%B` showed `aef37ee`, author `Claude Sonnet`, with both trailers.
+- The override case of the Acceptance stays with
+  `trunk:task-009-one-call-input-override-run-and-outcome`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
