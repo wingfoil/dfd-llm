@@ -543,6 +543,31 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commits `6742c06` (`
     was seen to resolve wrongly;
   - `git diff --stat af61372 HEAD` → `src/schema.js` and `test/schema-regressions.test.js` only.
 
+### refactor (round 8)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. No code or test changed: red's amendment
+`72b4967` (`test/schema.test.js`) passes against `src/schema.js` as `6742c06` left it, and
+`trunk:task-002-canonical-json-and-the-validator-factories` is submitted to `in-review`.
+
+- **The park's points** (review of `45c3e4e`):
+  - embedded resource resolution: the reason (one index shared by preflight and compilation) is
+    replaced by `trunk:adr-003-resolve-static-references-to-embedded-call-schema-resources` and
+    `trunk:adr-004-close-the-reference-language-of-call-schemas`, which refuse embedded resources;
+  - named-anchor resolution: the reason (resolve named fragments through that index) is replaced by
+    adr-004, which refuses `$anchor` and references by name at every visited position, unused `$defs`
+    included;
+  - regression coverage: `test/schema-regressions.test.js` holds the adr-002 cases for both
+    factories (JSON equality, error shapes, draft meta-schema verdicts, own members), the schema-map
+    and pointer refusals, and the reference cases of adr-003 and adr-004.
+- Evidence, in `<worktree>` at `72b4967`:
+  - `npm test` → exit 0, 216 tests, 216 passed, 0 failed, 0 skipped, `build:types` and `typecheck`
+    included; `npm run typecheck` by itself → no error;
+  - `git diff --stat d067bab HEAD` → `test/schema.test.js` only (red's amendment);
+  - `git diff --stat 5366d7e^ HEAD -- src/index.js package.json package-lock.json README.md` → empty;
+  - `git status --short --branch` → clean.
+- For review: the specification amendment that adr-004 announces for adr-001 … adr-004 is still not
+  made (see **For the retrospective**).
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
