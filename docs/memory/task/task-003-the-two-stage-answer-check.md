@@ -166,6 +166,32 @@ behaviour, test or README change.
   typecheck.
 - `git diff --stat 44d71f5 HEAD` lists `src/answer.js` alone: the tests of red are untouched.
 
+### review
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed `3bc1fdd` for
+`trunk:task-003-the-two-stage-answer-check` against its Acceptance, Cases and Design and
+`trunk:spec-001-dfd-llm-library-specification` § 5.2, § 5.4 and § 6.3.
+
+- `npx --no-install wingfoil --version` reported `0.3.2`. `npx --no-install wingfoil workflow next
+  sw-life-cycle-1-plan` selected this review with `record` evidence pending. Both exited 0.
+- `npm test` exited 0 in `<worktree>` with 240 passing tests, including the 24 answer cases, and
+  successful declaration generation and typechecking. A separate `npm run typecheck` exited 0.
+- `git diff --stat main...HEAD` listed only `src/answer.js` and `test/answer.test.js`.
+  `git diff --name-only 44d71f5 HEAD` listed only `src/answer.js`, which has a module comment and
+  JSDoc on both exports. `git diff --check main...HEAD` exited 0. `cat package.json` and
+  `sed -n '1,36p' package-lock.json` showed the same four exact direct dependency pins. The pin test
+  and `rg -n -A 2 '"node_modules/wingfoil":' package-lock.json` confirmed their resolved versions.
+- Correctness defect in fence line handling. `src/answer.js:145` splits only on LF. A temporary
+  reviewer probe loaded by `NODE_OPTIONS=--import=<temporary probe> npm test` in `<worktree>`
+  exited 1 with 243 passing and 4 failing tests. A tagged success using CR on both boundaries,
+  an untagged error using CR on both boundaries, and a success using CR on either boundary with
+  LF on the other all returned `response-invalid` with `json-invalid`. The LF and CRLF controls
+  passed, as did an unpaired opening fence. To reproduce, join the three strings
+  `` ['```json', '{"ok":true,"result":3,"state":3}', '```'] `` with `\r` and call `checkAnswer`
+  with `true` schemas for both components. The expected code is `ok`. Recognize LF, CRLF and CR
+  in the same fence line parser before checking for paired fences. Standalone CR is a line ending
+  in [CommonMark § 2.1](https://spec.commonmark.org/0.31.2/#characters-and-lines).
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
