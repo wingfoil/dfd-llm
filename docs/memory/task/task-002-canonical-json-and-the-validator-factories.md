@@ -107,6 +107,10 @@ below are what red and green meet on; they are internal and no contract.
   `__proto__` member name in `properties`, `patternProperties`, `dependentSchemas`,
   `dependentRequired` or `$defs`, and every `$ref` that names no resource (of the schema, or a draft
   meta-schema) or whose pointer does not reach a schema through own members.
+- `trunk:adr-003-resolve-static-references-to-embedded-call-schema-resources`: the same check refuses
+  an `$id` below the root, a root `$id` naming an `Object.prototype` member, and an `$anchor` beneath
+  `prefixItems`, `dependentSchemas`, `contentSchema` or `unevaluatedItems`. A `$ref` that names an
+  anchor must name one the addressed resource declares.
 - `Issue` is the typedef `src/index.js` already declares.
 - A message names the failing keyword and what it expected: Ajv's own English message, plus the
   parameter it leaves out (the allowed values, the name of the additional property).
@@ -431,6 +435,52 @@ accepted ADRs.
   equality and error shapes, the schema-map and pointer refusals, and meta-schema verdicts.
   Commit those regressions and cover the reference cases resolved by the new ADR.
 
+### refactor (round 5)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commits `18347a1` (`src/schema.js`) and
+`af61372` (`test/schema-regressions.test.js`) answer the second review of
+`trunk:task-002-canonical-json-and-the-validator-factories`. The task is **not** submitted: it stays
+`in-progress`, because a stop condition of
+`trunk:adr-003-resolve-static-references-to-embedded-call-schema-resources` is met.
+
+- **Embedded resource resolution:** the review's reason (one index shared by preflight and
+  compilation) is replaced by adr-003, whose three refusals are implemented.
+- **Named-anchor resolution:** a `$ref`'s name must be an anchor of the resource it addresses, in
+  unused `$defs` too.
+- **Regression coverage:** the cases of
+  `trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly` and of adr-003
+  are committed, written here by the developer in a file of their own; the tester's files are
+  unchanged.
+- **Stop (adr-003, Checks, Feasibility):** "a form outside the refusals still resolves wrongly".
+  Observed through `compileCallSchema` at `af61372`, `S` being `{"type":"string"}`:
+
+  | Schema | Observed |
+  |---|---|
+  | `{"$anchor":"top","anyOf":[S,{"type":"array","items":{"$ref":"#top"}}]}` | does not compile: `can't resolve reference #top` |
+  | `{"$ref":"https://json-schema.org/draft/2020-12/schema#meta"}` | does not compile: `can't resolve reference …#meta` |
+  | `{"$defs":{"$id":{"type":"number"},"b":S},"$ref":"#/$defs/b"}` | does not compile: `id.replace is not a function` |
+  | `{"dependentSchemas":{"$id":S,"b":S},"$ref":"#/dependentSchemas/b"}` | does not compile: `id.replace is not a function` |
+  | `{"$defs":{"x/not":{"type":"number"},"x":{"not":S}},"$ref":"#/$defs/x%2Fnot"}` | accepts `1`, rejects `"s"` |
+
+  The last row's expected verdict (the opposite) rests on RFC 6901 § 6, which percent-decodes the
+  fragment before reading the pointer; not re-read in this step. No fallback was chosen. The subject
+  already has three ADRs
+  (`trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas`, adr-002,
+  adr-003), so under directive `adr-bounds` it needs the approver, and no fourth was raised.
+- The controls adr-003 lists passed: relative root `$id`s, escaped pointers, static anchors at
+  registered positions and recursion through `#` in `test/schema-regressions.test.js`, independent
+  roots with one `$id` in `test/schema.test.js`.
+- Evidence, in `<worktree>`:
+  - `npm run test -- test/schema-regressions.test.js` before the change to `src/schema.js` → 211
+    tests, 7 failed: five adr-003 or named-anchor cases and two cases of the new file that were
+    wrong and were then corrected or removed (an undeclared `required` name under the strict
+    validator; a malformed `#/%` reference, which no finding asks for);
+  - `npm test` at `af61372` → 210 tests, 210 passed, 0 failed, 0 skipped; `npm run typecheck` on the
+    same sources → no error;
+  - the table: `npm run test -- test/zz-tmp-probe.test.js`, a temporary file, removed and never
+    committed;
+  - `git diff --stat 45c3e4e HEAD` → `src/schema.js` and `test/schema-regressions.test.js` only.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
@@ -458,5 +508,12 @@ accepted ADRs.
 - Found in the same probe: `{"$defs":{"r":{"$id":"urn:example:b","$ref":"#/$defs/s","$defs":{"s":{"type":"string"}}}},"$ref":"urn:example:b"}`
   fails to compile with `Maximum call stack size exceeded`, also without the library's check. It
   rejects a valid schema with an unhelpful message; it accepts nothing.
+- The two items above on embedded resources are now refused by adr-003 (`refactor (round 5)`).
+- The specification does not yet carry the amendment adr-003 announces either (§ 4.3, § 5.1 step 5,
+  § 5.4, § 14).
+- adr-003's third cause says `json-schema-traverse` does not descend into `dependentSchemas`,
+  `contentSchema` or `unevaluatedItems`. Its `index.js`, called with `allKeys: true`, appears to
+  descend into object values and to skip only arrays such as `prefixItems` (read, not run). The
+  refusal is implemented as decided.
 - Notices N-012 and N-013 were closed as solved while the `needs` they name were unchanged (see
   `start (round 2, not pulled)`).
