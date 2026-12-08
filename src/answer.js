@@ -52,8 +52,8 @@ import { compileCallSchema, createStrictValidator, errorsToIssues } from './sche
  * @typedef {SuccessAnswer | ErrorAnswer | InvalidAnswer} Answer
  */
 
-/** The schema every answer matches, whatever its call. */
-const envelopeSchema = {
+/** The schema every answer matches, whatever its call; the prompt prints it too. */
+export const envelopeSchema = {
   oneOf: [
     {
       type: 'object',
