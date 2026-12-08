@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -385,6 +385,41 @@ and § 7.1. Reject for a filesystem safety defect introduced by the permission r
   tree throughout traversal and mode changes. Anchor both to verified directory handles or
   ensure writers are quiescent before doing path-based repair.
 
+### refactor (round 3)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Fixes the filesystem safety finding of
+review round 2, commit `807bbe3` on `trunk/task-006-the-default-transport`. Only `src/transport.js`
+changed; no export or public type did.
+
+- The class is any step of the teardown that acts by path on what it checked before: the permission
+  repair, and also the walk of `rm`, which ran first. On Linux both are replaced by one walk from
+  directory handles. The run directory is held (`O_PATH | O_DIRECTORY | O_NOFOLLOW`) as soon as it
+  is created, before `use` is called. Modes are changed, names listed and entries removed only
+  through `/proc/self/fd/<fd>`, each subdirectory being held the same way first. A link is removed,
+  never followed. The last step, on the run directory's own name, is `rmdir`, or `unlink` when
+  something that is not a directory took the name.
+- Before the fix, at `37c384b`, with a temporary `test/transport-probe.test.js` (200 teardowns, a
+  worker thread swapping subdirectories for links to an outside tree): `npm test` → `tests 183`,
+  `fail 1`, "4 of 200 rounds changed the outside tree"; a second run, 5 of 200. The review's finding
+  came from reading the code; this reproduces it.
+- After it, the same probe: `tests 183`, `pass 183`, `fail 0`.
+- With a second temporary file of cases: `tests 196`, `pass 196`, `fail 0`. Its cases: read-only
+  root and nested directory, mode `000` at three levels, a directory not searchable, one not
+  readable, a name that is not UTF-8, a tree of paths over 6000 characters, links out of the tree,
+  the run directory replaced by a link, renamed with another in its place, or removed by the run, no
+  handle left open after 50 runs, and removal with `process.platform` overridden to `darwin`.
+- Both temporary files were removed. Then `npm test` → exit 0 (`npm test > /dev/null 2>&1`), and
+  again `tests 182`, `pass 182`, `fail 0`, `skipped 0`; a search of `types/` for
+  `reference|NodeJS|Buffer|node:|ImportMeta` matched nothing.
+- What the fix does not cover:
+  - **Outside Linux, or without `/proc`**, Node.js offers no way found here to work from a handle:
+    there is no permission repair, and the removal is `rm` by path, as before round 2. So locked
+    directories stay there, and whether that `rm` can be redirected is **unverified**.
+  - A subdirectory moved out of the tree after it was held is still emptied (read from the code).
+  - `0o10000000` for `O_PATH` was exercised on this machine's architecture only; on others it is
+    **unverified**.
+- No permanent test of this path is committed: `.wingfoil/dna.yaml` gives the tests to the tester.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
@@ -392,9 +427,10 @@ and § 7.1. Reject for a filesystem safety defect introduced by the permission r
 - The probe runs before the fix could not remove their own `dfd-llm-*` directories under the system's
   temporary directory; some hold read-only directories and are still to be removed by hand (listing
   that directory was refused to the run).
-- The unlock checks a path and then changes its mode, so a process still writing in the tree could put
-  a link there in between (read from the code, not run); such a process runs as the same user and can
-  change that mode itself.
+- The unlock's check of a path before its use, noted here in refactor round 2, was rejected in review
+  and is fixed in refactor round 3.
+- The run directory's safe removal depends on Linux (refactor, round 3): it adds to the open point
+  below that no supported platform is named.
 - A group member that holds no pipe, left behind by a child that exits before the timeout, is not
   terminated: the transport resolves without signalling the group (read from `src/transport.js`, not
   run).
