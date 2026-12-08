@@ -568,6 +568,38 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. No code or test chan
 - For review: the specification amendment that adr-004 announces for adr-001 … adr-004 is still not
   made (see **For the retrospective**).
 
+### review (round 3)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Accepted the changes for
+`trunk:task-002-canonical-json-and-the-validator-factories` at `72b4967` against its Acceptance
+and Cases, `trunk:spec-001-dfd-llm-library-specification` §§ 2.1, 5.2, 5.4 and 6.1, and its
+accepted ADRs. The task stays `in-review` for the runner.
+
+- In <trunk checkout>, `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected
+  this review with record evidence pending. `npx --no-install wingfoil --version` returned
+  `0.3.2`. `npx --no-install wingfoil memory history task-002-canonical-json-and-the-validator-factories`
+  showed the prior parks.
+- In <worktree>, `npm test` exited 0 with 216 passed, 0 failed and 0 skipped.
+  `npm run typecheck` exited 0. The suite covers exact canonical JSON, deep copy, issue order,
+  independent schema roots, both factories' options, silent compilation and validation,
+  own-member equality, and the closed reference language.
+- A second `npm test` included five temporary review probes and exited 0 with 221 passed,
+  0 failed and 0 skipped. The probes checked an empty pointer segment, escaped and boolean
+  targets, a member named `$id` in the maps that permit it, malformed fragments, in-place cycles,
+  and escaped issue paths. The temporary test file was removed.
+- `git diff --check 5366d7e^ HEAD` exited 0. `git diff 5366d7e^ HEAD -- src/index.js package.json package-lock.json README.md`
+  was empty. Comparing the manifest with the lockfile's root and resolved entries confirmed four
+  matching exact pins: Ajv 8.20.0, YAML 2.9.1, TypeScript 7.0.2 and WingFoil 0.3.2.
+  Both source modules have module-level JSDoc and a comment for every export.
+- `src/schema.js` lines 141–298 enforce the accepted reference language before Ajv compilation.
+  `test/schema-regressions.test.js` lines 17–357 retain the cases for both factories and the
+  accepted reference rules. `git show --stat 72b4967` shows the tester's amendment only touched
+  `test/schema.test.js`.
+- `trunk:adr-004-close-the-reference-language-of-call-schemas` records the remaining specification
+  amendment for all four ADRs. The current specification §§ 4.3, 5.1 step 5, 5.4 and 14 still
+  predate these rules. `npx --no-install wingfoil memory amend --help` identifies that amendment
+  as an approver action.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
