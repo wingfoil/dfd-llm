@@ -481,6 +481,30 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commits `18347a1` (`
     committed;
   - `git diff --stat 45c3e4e HEAD` → `src/schema.js` and `test/schema-regressions.test.js` only.
 
+### refactor (round 6)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. No code or test changed. The task is
+**not** submitted: it stays `in-progress` until
+`trunk:adr-004-close-the-reference-language-of-call-schemas`, raised by this step, is settled.
+
+- The approver allowed one fourth ADR on the subject (notice N-025): a closed reference language for
+  call schemas, resting on the developer's probes. The ruling and the probe results are in the ADR's
+  Context.
+- **For the ADR to settle:** inside the ruled language, `compileCallSchema` gives wrong verdicts for
+  `{"$defs":{"a#":{"type":"string"},"a":{"type":"number"}},"$ref":"#/$defs/a#"}`; some other forms
+  inside it do not compile or recurse without end.
+- **The park's points** (review of `45c3e4e`): embedded resources, named anchors and regression
+  coverage were answered in round 5 (`18347a1`, `af61372`); the ADR replaces the anchor rules.
+- Evidence:
+  - in `<worktree>`, `npm run test -- test/zz-tmp-probe.test.js` with temporary probe files; its
+    exit code was 1, and the probe's results were read from the file it wrote. The script appends
+    the file argument to `npm run typecheck`, the last command of `npm test`, so this exit is not a
+    verdict on the suite;
+  - `npm test` at `af61372`, after removing the probe files → exit 0, 210 tests, 210 passed, 0
+    failed, 0 skipped, `typecheck` included;
+  - `git status --short` after removing the probe files → empty; the branch head is `af61372`;
+  - `npx --no-install wingfoil memory search reference` showed no open ADR on this before the add.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
