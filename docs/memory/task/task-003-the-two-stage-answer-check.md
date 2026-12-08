@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: backlog
+status: in-progress
 ---
 
 ## Context
@@ -63,11 +63,61 @@ and a call uses it on the answer (`trunk:task-009-one-call-input-override-run-an
 
 <!-- Filled at the start of the work. -->
 
+One module, `src/answer.js`, as `trunk:spec-001-dfd-llm-library-specification` § 13 cuts it. It
+imports `src/schema.js` and `src/json.js` only, no `node:` module, and `src/index.js` does not export
+it (the public surface does not change). The names below are what red and green meet on; they are
+internal and no contract.
+
+| Export | Does |
+|---|---|
+| `checkAnswer(text, call)` → `Answer` | the check of an agent's final text (§ 6.3): trim, strip the fence, parse, then `checkAnswerValue` |
+| `checkAnswerValue(value, call)` → `Answer` | the envelope and the components of an already parsed value |
+
+- `call` is the call as its file is read: only `input.state`, `result.schema`, `result.state`
+  (optional) and `error.schema` are read. The state schema is `result.state`, or `input.state` when
+  `result.state` is `undefined`; a schema that is `false` is a schema.
+- `Answer` is one of `{ code: 'ok', result, state }`, `{ code: 'call-error', error }` and
+  `{ code: 'response-invalid', issues }`, with the codes of § 3.4 and only those members. `result`,
+  `state` and `error` are the parsed value's own members, not copies.
+- `checkAnswerValue` exists for the examples' `output` of
+  `trunk:task-004-the-configuration-and-its-form-check` (§ 5.1 step 7), which is a value, not a text;
+  it prefixes the returned paths with `/examples/<i>/output` and sets `file` itself.
+- **The fence** is removed only when the trimmed text has at least two lines, the first is three
+  backticks with an optional language tag (no white space or backtick inside the tag), and the last
+  is three backticks; trailing white space of those two lines is ignored.
+- **A text that does not parse** gives one issue: `file` `""`, `path` `""`, `code` `json-invalid`,
+  `severity` `error`. Its message is the library's own and does not repeat the parser's, which
+  depends on the Node.js version.
+- **The envelope** is the schema of § 6.3, a constant of the module, compiled with
+  `createStrictValidator()`. Its issues are `errorsToIssues(errors, { file: '', pointer: '' })`: one
+  per validator error, those of both `oneOf` branches included, none filtered out.
+- **The components** are compiled with `compileCallSchema`, one validator each, with pointers
+  `/result`, `/state` and `/error`; the issues of all of them are joined and sorted with
+  `sortIssues`.
+- A schema that does not compile throws out of both functions: § 5.1 step 5 refuses it before any
+  answer is checked.
+- Nothing is cached between checks.
+- **Unverified:** that the envelope schema compiles in strict mode with the `const` keyword
+  `createStrictValidator` replaces; green finds out.
+
 ## Execution Notes
 
 <!-- Every dev-loop step adds its own entry, a heading that starts with the step's name
 (`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
 check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
+
+### start
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`). Pulled the task and wrote its Design; no code and
+  no test.
+- Needs, by the `status:` line of each file under `docs/memory/`:
+  `trunk:task-001-initialise-the-javascript-project` `done`,
+  `trunk:task-002-canonical-json-and-the-validator-factories` `done`,
+  `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`
+  `ready`.
+- Limit of `in-progress` (2): the same search showed one task there,
+  `trunk:task-006-the-default-transport`, before this one.
+- Move: `npx --no-install wingfoil memory submit task-003-the-two-stage-answer-check`.
 
 ### For the retrospective
 
