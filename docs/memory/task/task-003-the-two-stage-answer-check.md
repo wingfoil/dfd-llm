@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -152,6 +152,19 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commit `5b09db7` on
   change.
 - The Design's unverified point holds: the envelope schema compiles with `createStrictValidator()`,
   its replaced `const` included (the envelope cases of `test/answer.test.js` pass in that `npm test`).
+
+### refactor
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commit `3bc1fdd` on
+`trunk/task-003-the-two-stage-answer-check` splits the `Answer` typedef of `src/answer.js` into
+`SuccessAnswer`, `ErrorAnswer` and `InvalidAnswer`, each with one `@property` per field (directive
+`project-documentation`), for `trunk:task-003-the-two-stage-answer-check`. Comments only: no
+behaviour, test or README change.
+
+- `npm test` in `<worktree>` before the change: 240 tests, 240 passed, 0 failed.
+- `npm test` in `<worktree>` after it, before the commit: exit 0, 240 passed, 0 failed, then the
+  typecheck.
+- `git diff --stat 44d71f5 HEAD` lists `src/answer.js` alone: the tests of red are untouched.
 
 ### For the retrospective
 
