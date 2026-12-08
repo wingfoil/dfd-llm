@@ -125,6 +125,29 @@ run.
 - The Context's sentence that the decision-log "does not exist yet" is out of date; `needs` carries
   it.
 
+### red
+
+Tester (Codex, `gpt-6.2-sol`), 2026-12-08. Commit `2537f35` adds nine red-first cases in
+`test/prompt.test.js` for `trunk:task-005-the-prompt`. The expected text comes from the task's
+Acceptance and Design and `trunk:spec-001-dfd-llm-library-specification` § 6.1 and § 6.3.
+The tests pin the complete prompt with and without examples, including example order and the fixed
+output texts and schemas. They also cover an empty example list, trailing whitespace, CRLF,
+nested key order, UTF-8, state-schema fallback, an explicit `false` state schema and repeatability
+without input mutation. The Acceptance assigns the override assertion to
+`trunk:task-009-one-call-input-override-run-and-outcome`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2` and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this red step as ready
+  with `record` evidence pending. Both commands exited 0.
+- Before adding `test/prompt.test.js`, `npm test` in <worktree> exited 0 with 264 passing tests
+  and a successful final typecheck.
+- With `test/prompt.test.js`, `npm test` in <worktree> built declarations and exited 1 with 264
+  passing tests and one suite failure. The prompt suite stopped at import with
+  `ERR_MODULE_NOT_FOUND` for `src/prompt.js`. The nine case bodies and the final typecheck await green.
+- `git diff --cached --check` exited 0 before the test commit. `git log -1 --format=%h%n%B` showed
+  `2537f35` with both trailers. `git status --short --branch` showed only the task branch header
+  after the test commit.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
