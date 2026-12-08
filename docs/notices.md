@@ -13,10 +13,14 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-003-resolve-static-references-to-embedded-call-schema-resources -->
 ### N-024 · 2026-12-08 · trunk:adr-003-resolve-static-references-to-embedded-call-schema-resources
 
-- **Status:** open
+- **Status:** closed 2026-12-08T15:53:23Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-08T15:45:46Z
 - **Line:** trunk
@@ -26,10 +30,6 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Head:** ec6ca301
 - **Evidence:** run adr-003-resolve-static-references-to-embedded-call-schema-resources/capture/1 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-024 --reason 'Approved origin-adr.approve@adr:adr-003-resolve-static-references-to-embedded-call-schema-resources at ec6ca301: run adr-003-resolve-static-references-to-embedded-call-schema-resources/capture/1 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-002-canonical-json-and-the-validator-factories -->
 ### N-023 · 2026-12-08 · trunk:task-002-canonical-json-and-the-validator-factories
