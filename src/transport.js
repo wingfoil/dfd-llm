@@ -61,6 +61,20 @@ function signalGroup(pid, signal) {
 }
 
 /**
+ * Keeps what a stream carries, to be read as text once it has ended.
+ *
+ * @param {import('node:stream').Readable} stream The stream to read.
+ * @returns {() => string} What it has carried so far, decoded as UTF-8.
+ */
+function collect(stream) {
+  /** @type {Buffer[]} */
+  const chunks = [];
+  stream.on('data', (chunk) => chunks.push(chunk));
+  // Decoded as a whole, so that a character split between two chunks stays whole.
+  return () => Buffer.concat(chunks).toString('utf8');
+}
+
+/**
  * Creates a transport that runs each invocation as a child process leading its own process group.
  * On timeout the group is sent `SIGTERM`, and `SIGKILL` after the grace period if any of it is left.
  *
@@ -78,12 +92,8 @@ export function createTransport({ killGraceMs = 5000 } = {}) {
       return;
     }
 
-    /** @type {Buffer[]} */
-    const stdout = [];
-    /** @type {Buffer[]} */
-    const stderr = [];
-    child.stdout.on('data', (chunk) => stdout.push(chunk));
-    child.stderr.on('data', (chunk) => stderr.push(chunk));
+    const stdout = collect(child.stdout);
+    const stderr = collect(child.stderr);
     // A process may end without reading its input: its result is what counts, not the broken pipe.
     child.stdin.on('error', () => {});
     child.stdin.end(stdin, 'utf8');
@@ -99,13 +109,7 @@ export function createTransport({ killGraceMs = 5000 } = {}) {
     const finish = () => {
       clearTimeout(timeoutTimer);
       clearTimeout(killTimer);
-      resolve({
-        exitCode,
-        // Decoded once, so that a character split between two chunks stays whole.
-        stdout: Buffer.concat(stdout).toString('utf8'),
-        stderr: Buffer.concat(stderr).toString('utf8'),
-        timedOut,
-      });
+      resolve({ exitCode, stdout: stdout(), stderr: stderr(), timedOut });
     };
 
     const kill = () => {
