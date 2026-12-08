@@ -1,6 +1,6 @@
 /**
- * The JSON helpers the library's modules share: canonical JSON, deep copy, JSON Pointer building and
- * code-unit sorting. Internal: the main export does not re-export them.
+ * The JSON helpers the library's modules share: canonical JSON, JSON equality, deep copy, JSON
+ * Pointer building and code-unit sorting. Internal: the main export does not re-export them.
  *
  * @module dfd-llm/json
  */
@@ -65,6 +65,35 @@ function writeBlock(open, entries, close, indent) {
   if (entries.length === 0) return `${open}${close}`;
   const lineStart = `\n${indent}${indentUnit}`;
   return `${open}${lineStart}${entries.join(`,${lineStart}`)}\n${indent}${close}`;
+}
+
+/**
+ * Tells whether two values are the same JSON value. Objects are compared by their own members only,
+ * and no member of a value is ever called, so one named `toString`, `valueOf` or `constructor` is
+ * data like any other.
+ *
+ * @param {unknown} a A JSON value.
+ * @param {unknown} b A JSON value.
+ * @returns {boolean} `true` when both have the same type and content.
+ */
+export function jsonEqual(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, index) => jsonEqual(item, b[index]))
+    );
+  }
+  const first = /** @type {Record<string, unknown>} */ (a);
+  const second = /** @type {Record<string, unknown>} */ (b);
+  const names = Object.keys(first);
+  return (
+    names.length === Object.keys(second).length &&
+    names.every((name) => Object.hasOwn(second, name) && jsonEqual(first[name], second[name]))
+  );
 }
 
 /**
