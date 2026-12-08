@@ -55,7 +55,8 @@ const emptyLine = '\n\n';
 export function buildPrompt(call, input) {
   const { parameters, state } = input;
   return [
-    call.prompt.replaceAll('\r\n', '\n').trimEnd(),
+    // The one raw text of the prompt: canonical JSON escapes a CR in everything else.
+    call.prompt.replace(/\r\n?/g, '\n').trimEnd(),
     ...examplesSection(call.examples),
     `## Input\n${canonicalJson({ parameters, state })}`,
     outputSection(call),
