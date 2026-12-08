@@ -176,6 +176,33 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commit `0cafa90` on
 - `git log -1 --format=%h%n%an%n%B` showed `0cafa90`, author `Claude Sonnet`, with both trailers.
 - `git status --short --branch` after the commit showed only the task branch header.
 
+### review
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed `0cafa90` for
+`trunk:task-005-the-prompt` against its Acceptance, Cases and Design and
+`trunk:spec-001-dfd-llm-library-specification` § 4.3, § 6.1 and § 6.3.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`. The command
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this review as ready with
+  `record` evidence pending. Both commands exited 0.
+- In <worktree>, `npm test` exited 0 with 273 passing tests and successful declaration generation
+  and typechecking. A separate `npm run typecheck` exited 0. `git diff --stat main...HEAD` listed
+  `src/answer.js`, `src/prompt.js` and `test/prompt.test.js`. `git diff --name-only 2537f35 HEAD`
+  listed only the two source files. `git diff --check main...HEAD` exited 0.
+- `cat package.json`, `sed -n '1,50p' package-lock.json` and the lockfile resolution entries for Ajv,
+  TypeScript, WingFoil and YAML showed the same four exact direct dependency pins. The reviewed
+  diff adds JSDoc for each export and identifies § 6.1 as the source of the fixed prompt text.
+- **Correctness defect in prompt line endings.** `src/prompt.js:58` normalizes CRLF only. In
+  <worktree>, `NODE_OPTIONS=--import=<temporary probe> npm test` exited 1 with 275 passing and two
+  failing tests. The probe parsed a valid double-quoted YAML `prompt: "first\rsecond"` with CRLF
+  file line ends, then called `buildPrompt`. The first section contained `first\rsecond` where
+  § 6.1 requires `first\nsecond`. A scalar mixing escaped CRLF, CR and LF also retained the lone
+  CR. A CRLF block scalar and an escaped CRLF scalar passed, and the CR in JSON data was escaped
+  in both controls. `rg -n 'lineEnding|replaceAll' src` found the other line-ending handler in
+  `src/answer.js`, which already handles LF, CRLF and CR. Normalize CRLF and lone CR together
+  in the prose section of `buildPrompt` before trimming, and keep escaping JSON through the
+  canonical serializer.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
