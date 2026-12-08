@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -162,6 +162,19 @@ from `src/answer.js`, as the Design says. No test, package file or `README.md` w
 - `git log -1 --format=%h%n%an%n%B` showed `aef37ee`, author `Claude Sonnet`, with both trailers.
 - The override case of the Acceptance stays with
   `trunk:task-009-one-call-input-override-run-and-outcome`.
+
+### refactor
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commit `0cafa90` on
+`trunk/task-005-the-prompt`: the fallback from `result.state` to `input.state`, written once in
+`src/answer.js` and again in `src/prompt.js`, is now the internal function `stateSchemaOf` of
+`src/answer.js`, with JSDoc, which both use. The main export, the tests, the package files and
+`README.md` were not changed.
+
+- `npm test` in <worktree>, on the content then committed as `0cafa90`, exited 0: declarations
+  built, 273 tests, 273 passing, 0 failing, and the final typecheck passed.
+- `git log -1 --format=%h%n%an%n%B` showed `0cafa90`, author `Claude Sonnet`, with both trailers.
+- `git status --short --branch` after the commit showed only the task branch header.
 
 ### For the retrospective
 
