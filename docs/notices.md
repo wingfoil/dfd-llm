@@ -13,10 +13,14 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly -->
 ### N-022 · 2026-12-08 · trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly
 
-- **Status:** open
+- **Status:** closed 2026-12-08T14:43:33Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-08T14:39:04Z
 - **Line:** trunk
@@ -26,10 +30,6 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Head:** bc469273
 - **Evidence:** run adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly/capture/1 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-022 --reason 'Approved origin-adr.approve@adr:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly at bc469273: run adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly/capture/1 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:failure-trunk-git_fetch_-q_origin_ssh_Could_not_resolve_hostname_github. -->
 ### N-021 · 2026-12-06 · trunk:runner
