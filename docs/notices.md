@@ -13,20 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:decision-trunk-task-002-canonical-json-and-the-validator-factories/refactor/5 -->
 ### N-025 · 2026-12-08 · trunk:task-002-canonical-json-and-the-validator-factories
 
-- **Status:** open
+- **Status:** closed 2026-12-08T16:59:55Z — approved by the approver: Subject reviewed (adr-001, adr-002, adr-003). One fourth ADR is allowed, the last on the subject. It does not add one more refusal: it replaces the case-by-case refusals with a closed reference language for call schemas, checked in the existing walk: $id only at the root (adr-003 items 1 and 2 stay); $ref only as # or as #/ followed by a JSON Pointer with ~0 and ~1 escapes and no percent sign; no $anchor at any position (it supersedes adr-003 item 3: the approver probe shows a root $anchor referenced from a plain items subschema does not resolve in Ajv 8.20.0); no member named $id in $defs or dependentSchemas. The ADR rests on probes the developer runs and records, since the architect run cannot run node. After it, a form inside that language that Ajv still resolves wrongly is a bug raised through bug-ingest, not an ADR.
 - **Kind:** decision
 - **Opened:** 2026-12-08T16:09:17Z
 - **Line:** trunk
 - **Element:** trunk:task-002-canonical-json-and-the-validator-factories
 - **Reason:** decision (run task-002-canonical-json-and-the-validator-factories/refactor/5): Having reviewed the Ajv subject (adr-001, adr-002, adr-003), do you allow a fourth ADR to settle the five reference forms that still resolve wrongly, listed in the `refactor (round 5)` note of trunk:task-002-canonical-json-and-the-validator-factories?
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-025 --reason "<ruling>" [--reject]`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-006-the-default-transport -->
 ### N-026 · 2026-12-08 · trunk:task-006-the-default-transport
