@@ -70,6 +70,9 @@ const envelopeSchema = {
   ],
 };
 
+/** A line ending of a fenced text: LF, CRLF or CR, which may be mixed in one text. */
+const lineEnding = /\r\n|\r|\n/;
+
 /** A line that opens a code fence, with its optional language tag. */
 const openingFence = /^```[^\s`]*$/;
 
@@ -139,10 +142,11 @@ export function checkAnswerValue(value, call) {
  * Removes the code fence around a text, when both of its fence lines are there.
  *
  * @param {string} text A trimmed text.
- * @returns {string} The lines between the fences; the text itself when it is not fenced.
+ * @returns {string} The lines between the fences, joined with LF; the text itself when it is not
+ *   fenced.
  */
 function withoutFence(text) {
-  const lines = text.split('\n');
+  const lines = text.split(lineEnding);
   const fenced =
     lines.length > 1 &&
     openingFence.test(lines[0].trimEnd()) &&
