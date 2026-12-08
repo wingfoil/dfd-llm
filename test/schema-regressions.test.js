@@ -1,5 +1,6 @@
-// Regression cases of the accepted decisions on the pinned Ajv: adr-002 (JSON object member names)
-// and adr-003 (static references), beside red's cases in schema.test.js.
+// Regression cases of the accepted decisions on the pinned Ajv: adr-002 (JSON object member names),
+// adr-003 (embedded resources) and adr-004 (the reference language), beside red's cases in
+// schema.test.js.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -120,11 +121,11 @@ test('a call schema rejects a reference that only an inherited member would reso
     { $ref: '#/$defs/constructor', $defs: {} },
     { $ref: '#/properties/toString', properties: {} },
     { $defs: { unused: { $ref: '#/$defs/valueOf' } } },
-    ...['toString', 'constructor', '__proto__', 'valueOf', 'hasOwnProperty'].map(($ref) => ({
-      $ref,
-    })),
   ]) {
     refuses(schema, '$ref', 'does not resolve');
+  }
+  for (const $ref of ['toString', 'constructor', '__proto__', 'valueOf', 'hasOwnProperty']) {
+    refuses({ $ref }, '$ref', $ref);
   }
 });
 
@@ -171,55 +172,186 @@ test('a call schema rejects a root $id that names an Object.prototype member', (
   refuses({ $id: 'toString#', $ref: '#' }, '$id', 'toString');
 });
 
-test('a call schema rejects $anchor beneath the keywords Ajv does not register reliably', () => {
+const text = { type: 'string' };
+const number = { type: 'number' };
+
+const assertJudgesStrings = (schema) => {
+  const validate = compileCallSchema(schema);
+
+  assert.equal(validate('value'), true, JSON.stringify(schema));
+  assert.equal(validate(1), false, JSON.stringify(schema));
+};
+
+test('a call schema rejects $anchor at every position', () => {
   const anchored = { $anchor: 'v', type: 'string' };
   for (const [schema, position] of [
+    [{ $anchor: 'v' }, ''],
+    [{ $defs: { unused: anchored } }, '/$defs/unused'],
+    [{ items: anchored }, '/items'],
     [{ prefixItems: [anchored] }, '/prefixItems/0'],
-    [{ dependentSchemas: { a: anchored } }, '/dependentSchemas/a'],
-    [{ contentSchema: anchored }, '/contentSchema'],
-    [{ unevaluatedItems: anchored }, '/unevaluatedItems'],
-    [{ prefixItems: [{ properties: { a: anchored } }] }, '/prefixItems/0/properties/a'],
-    [{ $defs: { unused: { contentSchema: { not: anchored } } } }, '/$defs/unused/contentSchema/not'],
   ]) {
-    refuses(schema, '$anchor', '"v"', position);
+    refuses(schema, '$anchor', '"v"', `at "${position}"`);
+  }
+  refuses({ $anchor: 'top', type: 'array', items: { $ref: '#top' } }, '$anchor', 'top');
+  refuses({ $anchor: 'top', anyOf: [text, { type: 'array', items: { $ref: '#top' } }] }, '$anchor');
+});
+
+test('a call schema rejects a $ref that is no JSON Pointer within itself', () => {
+  const meta = 'https://json-schema.org/draft/2020-12/schema';
+  const $defs = { v: text, 'a#': text, a: number, 'a#b': text, 'a b': text, 'v~2': text };
+  for (const $ref of [
+    '',
+    'entry',
+    'entry#/$defs/v',
+    `${root}#/$defs/v`,
+    meta,
+    `${meta}#meta`,
+    '#v',
+    '#/$defs/a%2Fb',
+    '#/$defs/a%20b',
+    '#/$defs/a#',
+    '#/$defs/a#b',
+    '#/$defs/a b',
+    '#/$defs/a ',
+    '#/$defs/a ',
+    '#/$defs/\ud800',
+    '#/$defs/é',
+    '#/$defs/v~2',
+    '#/$defs/v~',
+  ]) {
+    refuses({ $id: 'entry', $defs, $ref }, '$ref', JSON.stringify($ref), 'at ""');
+    refuses({ $defs: { unused: { $ref } } }, '$ref', JSON.stringify($ref), '/$defs/unused');
   }
 });
 
-test('a call schema rejects a named anchor it does not declare, in unused definitions too', () => {
-  for (const schema of [
-    { $ref: '#missing' },
-    { $defs: { unused: { $ref: '#missing' } } },
-    { $id: root, $defs: { unused: { $ref: `${root}#missing` } } },
-    { $defs: { a: { $anchor: 'v' }, unused: { $ref: '#toString' } } },
-    { $defs: { unused: { $ref: 'https://json-schema.org/draft/2020-12/schema#missing' } } },
-  ]) {
-    refuses(schema, '$ref', 'does not resolve');
+test('a call schema rejects a pointer that leads to no schema', () => {
+  for (const $ref of ['#/', '#/$defs', '#/$defs/missing', '#/type', '#/allOf/length']) {
+    refuses({ allOf: [true], type: 'string', $defs: {}, not: { $ref } }, $ref, 'does not resolve');
   }
 });
 
-test('a call schema keeps the static references adr-003 leaves in place', () => {
-  const text = { type: 'string' };
-  for (const schema of [
-    { $id: 'entry', $defs: { v: text }, $ref: '#/$defs/v' },
-    { $id: 'entry', $defs: { v: text }, $ref: 'entry#/$defs/v' },
-    { $id: 'entry', $defs: { v: { $anchor: 'v', ...text } }, $ref: 'entry#v' },
-    { $id: root, $defs: { v: { $anchor: 'v', ...text } }, $ref: `${root}#v` },
-    { $defs: { 'a/b~c d': text }, $ref: '#/$defs/a~1b~0c%20d' },
-    { allOf: [{ $ref: '#v' }], not: { not: { $anchor: 'v', ...text } } },
-    { $defs: { toString: text }, $ref: '#/$defs/toString' },
-    { $defs: { a: { $anchor: 'toString', ...text } }, $ref: '#toString' },
-    { prefixItems: [{ $ref: '#/$defs/v' }], $defs: { v: text }, type: 'string' },
-  ]) {
-    const validate = compileCallSchema(schema);
-
-    assert.equal(validate('value'), true, JSON.stringify(schema));
-    assert.equal(validate(1), false, JSON.stringify(schema));
+test('a call schema rejects a member $id in $defs or dependentSchemas, referenced or not', () => {
+  for (const keyword of ['$defs', 'dependentSchemas']) {
+    for (const member of [number, true, false]) {
+      const map = { $id: member, b: text };
+      refuses({ [keyword]: map }, keyword, '"$id"');
+      refuses({ [keyword]: map, $ref: `#/${keyword}/b` }, keyword, '"$id"');
+      refuses({ items: { [keyword]: map } }, keyword, '"$id"', '/items');
+    }
   }
 });
 
-test('a call schema recurses through its root', () => {
-  const validate = compileCallSchema({ type: 'array', items: { $ref: '#' } });
+test('a call schema rejects a reference cycle that consumes no part of the instance', () => {
+  const self = { $ref: '#/$defs/a' };
+  for (const [schema, closing] of [
+    [{ $ref: '#' }, '"#"'],
+    [{ anyOf: [text, { $ref: '#' }] }, '"#"'],
+    [{ $defs: { a: self }, $ref: '#/$defs/a' }, '"#/$defs/a"'],
+    [{ $defs: { a: self } }, '"#/$defs/a"'],
+    [{ $defs: { a: { $ref: '#/$defs/b' }, b: self } }, '"#/$defs/'],
+    ...['allOf', 'oneOf'].map((keyword) => [{ [keyword]: [{ $ref: '#' }] }, '"#"']),
+    ...['not', 'if', 'then', 'else'].map((keyword) => [{ [keyword]: { $ref: '#' } }, '"#"']),
+    [{ dependentSchemas: { a: { $ref: '#' } } }, '"#"'],
+    // The cycle is first entered from a definition, and closed by an in-place subschema.
+    [{ $defs: { a: { $ref: '#' } }, allOf: [{ $ref: '#/$defs/a' }] }, '"#'],
+  ]) {
+    refuses(schema, '$ref', closing, 'cycle');
+  }
+});
 
+test('a call schema recurses through every keyword that moves into the instance', () => {
+  const again = { $ref: '#' };
+  for (const [schema, data] of [
+    [{ items: again }, [[[]]]],
+    [{ prefixItems: [again] }, [[[]]]],
+    [{ properties: { a: again } }, { a: { a: {} } }],
+    [{ patternProperties: { '^a': again } }, { a: { ab: {} } }],
+    [{ additionalProperties: again }, { x: { y: {} } }],
+    [{ contains: again }, 1],
+    [{ propertyNames: again }, { x: 1 }],
+    [{ unevaluatedItems: again }, [[[]]]],
+  ]) {
+    assert.equal(compileCallSchema(schema)(data), true, JSON.stringify(schema));
+  }
+
+  const validate = compileCallSchema({ type: 'array', items: again });
   assert.equal(validate([[[]]]), true);
   assert.equal(validate([[1]]), false);
+});
+
+test('a call schema resolves a pointer segment of every character of the language', () => {
+  for (const character of "AZaz09-._!$&'()*+,;=:@?") {
+    for (const name of [character, `${character}x`, `x${character}`, `x${character}x`]) {
+      assertJudgesStrings({ $defs: { x: number, [name]: text }, $ref: `#/$defs/${name}` });
+    }
+  }
+  assertJudgesStrings({ $defs: { 'a/b~c~1': text }, $ref: '#/$defs/a~1b~0c~01' });
+  assertJudgesStrings({ $defs: { toString: text }, $ref: '#/$defs/toString' });
+});
+
+test('a call schema keeps a pointer into each keyword that holds a subschema', () => {
+  const target = { $defs: { v: text } };
+  for (const keyword of [
+    'additionalProperties',
+    'contains',
+    'contentSchema',
+    'else',
+    'if',
+    'items',
+    'not',
+    'propertyNames',
+    'then',
+    'unevaluatedItems',
+  ]) {
+    assertJudgesStrings({
+      $defs: { holder: { [keyword]: target } },
+      $ref: `#/$defs/holder/${keyword}/$defs/v`,
+    });
+  }
+  for (const keyword of ['allOf', 'anyOf', 'oneOf', 'prefixItems']) {
+    assertJudgesStrings({
+      $defs: { holder: { [keyword]: [text] } },
+      $ref: `#/$defs/holder/${keyword}/0`,
+    });
+  }
+  for (const keyword of ['dependentSchemas', 'patternProperties', 'properties']) {
+    assertJudgesStrings({
+      $defs: { holder: { [keyword]: { v: text } } },
+      $ref: `#/$defs/holder/${keyword}/v`,
+    });
+  }
+});
+
+test('two call roots with one $id each resolve their own pointer', () => {
+  const $ref = '#/$defs/v';
+  const strings = compileCallSchema({ $id: root, $defs: { v: text }, $ref });
+  const numbers = compileCallSchema({ $id: root, $defs: { v: number }, $ref });
+
+  assert.equal(strings('value'), true);
+  assert.equal(strings(1), false);
+  assert.equal(numbers(1), true);
+  assert.equal(numbers('value'), false);
+});
+
+test('a call schema keeps chains of references under root $ids of every form', () => {
+  const $defs = { a: { $ref: '#/$defs/b' }, b: text };
+  // A schema reached twice closes no cycle.
+  assertJudgesStrings({ $defs, allOf: [{ $ref: '#/$defs/a' }, { $ref: '#/$defs/a' }] });
+  for (const $id of [
+    '',
+    '#',
+    './x',
+    '../x',
+    '/x',
+    '//host/x',
+    '?q',
+    'a b',
+    'HTTP://EX.test/A/../B',
+    'entry',
+    'dir/entry',
+    'urn:example:call',
+    root,
+  ]) {
+    assertJudgesStrings({ $id, $defs, $ref: '#/$defs/a' });
+  }
 });
