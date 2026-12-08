@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { readdir, readFile, realpath } from 'node:fs/promises';
+import fs, { readdir, readFile, realpath } from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createTransport, defaultTransport, withRunDirectory } from '../src/transport.js';
 
@@ -132,6 +134,261 @@ test('rejects a missing executable and removes the working directory', async () 
     executable: join(cwd, 'missing-executable'),
   }))), { code: 'ENOENT' });
 });
+
+const linuxOnly = { skip: process.platform !== 'linux' };
+
+function mockFilesystem(t, name, wrap) {
+  const mocked = t.mock.method(fs, name, wrap(fs[name]));
+  syncBuiltinESMExports();
+  t.after(() => {
+    mocked.mock.restore();
+    syncBuiltinESMExports();
+  });
+  return mocked;
+}
+
+function denyDirectoryHandles(t) {
+  const open = mockFilesystem(t, 'open', () => async () => {
+    throw Object.assign(new Error('fixture cannot open directory handles'), { code: 'ENOSYS' });
+  });
+  t.after(() => assert.ok(open.mock.callCount() > 0, 'directory handle acquisition was exercised'));
+}
+
+async function removeFixture(directory, locked = []) {
+  for (const path of locked) {
+    if (existsSync(path)) await fs.chmod(path, 0o700);
+  }
+  await fs.rm(directory, { recursive: true, force: true });
+}
+
+async function writeSentinel(directory, content) {
+  await fs.writeFile(join(directory, 'sentinel'), content);
+  await fs.chmod(directory, 0o500);
+}
+
+async function assertSentinel(directory, content) {
+  assert.equal((await fs.stat(directory)).mode & 0o777, 0o500, 'directory mode was preserved');
+  assert.equal(await fs.readFile(join(directory, 'sentinel'), 'utf8'), content);
+}
+
+const cleanupOutcomes = [
+  { outcome: 'success', mode: 'artifacts', exitCode: 0 },
+  { outcome: 'nonzero exit', mode: 'fail', exitCode: 3 },
+  { outcome: 'timeout', mode: 'wait', exitCode: null },
+  { outcome: 'callback rejection', mode: 'artifacts', exitCode: 0, rejects: true },
+];
+
+async function checkArtifactCleanup(t, { mode, exitCode, rejects }, artifacts, mustRemove) {
+  const error = new Error('original callback rejection');
+  let directory;
+  let result;
+  const call = withRunDirectory(async (cwd) => {
+    directory = cwd;
+    const output = join(cwd, 'artifacts/output.txt');
+    const nested = join(cwd, 'artifacts/nested');
+    t.after(() => removeFixture(cwd, [nested]));
+
+    result = await defaultTransport(invocation(cwd, mode, { args: [artifacts], timeoutMs }));
+    assert.equal(result.exitCode, exitCode);
+    assert.equal(result.timedOut, mode === 'wait');
+    assert.equal(await readFile(output, 'utf8'), 'run output');
+    if (artifacts === 'read-only') {
+      assert.equal((await fs.stat(output)).mode & 0o777, 0o400);
+      assert.equal((await fs.stat(nested)).mode & 0o777, 0o400);
+    } else {
+      assert.equal(await readFile(join(nested, 'output.txt'), 'utf8'), 'nested output');
+    }
+    if (rejects) throw error;
+    return result;
+  });
+
+  if (rejects) await assert.rejects(call, (cause) => cause === error);
+  else assert.strictEqual(await call, result);
+  if (mustRemove) await assert.rejects(fs.lstat(directory), { code: 'ENOENT' });
+}
+
+for (const outcome of cleanupOutcomes) {
+  for (const artifacts of ['ordinary', 'read-only']) {
+    test(`removes ${artifacts} artifacts after ${outcome.outcome}`, linuxOnly, async (t) => {
+      await checkArtifactCleanup(t, outcome, artifacts, true);
+    });
+  }
+  test(`removes ordinary artifacts after ${outcome.outcome} without handles`, linuxOnly, async (t) => {
+    denyDirectoryHandles(t);
+    await checkArtifactCleanup(t, outcome, 'ordinary', true);
+  });
+}
+
+test('preserves a rejection with read-only artifacts and no handles', linuxOnly, async (t) => {
+  denyDirectoryHandles(t);
+  const rejection = cleanupOutcomes.find(({ rejects }) => rejects);
+  // C6 allows read-only residue. The test removes any residue after checking the outcome.
+  await checkArtifactCleanup(t, rejection, 'read-only', false);
+});
+
+for (const handles of ['with handles', 'without handles']) {
+  test(`removes symbolic links and preserves their outside targets ${handles}`, linuxOnly, async (t) => {
+    if (handles === 'without handles') denyDirectoryHandles(t);
+    const outside = await fs.mkdtemp(join(tmpdir(), 'dfd-llm-link-target-'));
+    t.after(() => removeFixture(outside, [outside]));
+    await writeSentinel(outside, 'outside output');
+    const outsideFile = join(outside, 'sentinel');
+    await fs.chmod(outsideFile, 0o400);
+
+    let directory;
+    await withRunDirectory(async (cwd) => {
+      directory = cwd;
+      t.after(() => removeFixture(cwd));
+      await fs.mkdir(join(cwd, 'nested'));
+      await fs.writeFile(join(cwd, 'nested', 'output.txt'), 'inside output');
+      await fs.symlink('nested', join(cwd, 'inside-link'));
+      await fs.symlink('.', join(cwd, 'cycle'));
+      await fs.symlink(outside, join(cwd, 'outside-directory'));
+      await fs.symlink(outsideFile, join(cwd, 'outside-file'));
+    });
+
+    await assertSentinel(outside, 'outside output');
+    assert.equal((await fs.stat(outsideFile)).mode & 0o777, 0o400);
+    await assert.rejects(fs.lstat(directory), { code: 'ENOENT' });
+  });
+
+  test(`preserves the original run tree and its replacement ${handles}`, linuxOnly, async (t) => {
+    if (handles === 'without handles') denyDirectoryHandles(t);
+    const outside = await fs.mkdtemp(join(tmpdir(), 'dfd-llm-moved-root-'));
+    const moved = join(outside, 'original');
+    t.after(() => removeFixture(outside, [moved]));
+    const expected = { output: 'original callback result' };
+    let directory;
+    let replacement;
+
+    const result = await withRunDirectory(async (cwd) => {
+      directory = cwd;
+      t.after(() => removeFixture(cwd, [cwd]));
+      await fs.writeFile(join(cwd, 'sentinel'), 'original run output');
+      await fs.rename(cwd, moved);
+      await fs.chmod(moved, 0o500);
+      await fs.mkdir(cwd);
+      replacement = await fs.stat(cwd);
+      return expected;
+    });
+
+    assert.strictEqual(result, expected);
+    await assertSentinel(moved, 'original run output');
+    assert.ok(existsSync(directory), 'the replacement directory still exists');
+    assert.equal((await fs.lstat(directory)).ino, replacement.ino, 'the replacement inode was preserved');
+    assert.deepEqual(await fs.readdir(directory), []);
+  });
+}
+
+test('preserves a subdirectory moved out of the run after teardown opens it', linuxOnly, async (t) => {
+  const outside = await fs.mkdtemp(join(tmpdir(), 'dfd-llm-moved-child-'));
+  const moved = join(outside, 'original');
+  t.after(() => removeFixture(outside, [moved]));
+  let original;
+  let replacement;
+  let moveError;
+
+  // Schedule the rename after the real open and before teardown gets the handle.
+  mockFilesystem(t, 'open', (open) => async (path, ...args) => {
+    const handle = await open(path, ...args);
+    if (basename(String(path)) === 'held-subdirectory' && replacement === undefined) {
+      try {
+        await fs.rename(original, moved);
+        await fs.chmod(moved, 0o500);
+        await fs.mkdir(original);
+        replacement = await fs.stat(original);
+      } catch (error) {
+        moveError = error;
+        await handle.close();
+        throw error;
+      }
+    }
+    return handle;
+  });
+
+  await withRunDirectory(async (cwd) => {
+    original = join(cwd, 'held-subdirectory');
+    t.after(() => removeFixture(cwd, [original]));
+    await fs.mkdir(original);
+    await fs.writeFile(join(original, 'sentinel'), 'moved subdirectory output');
+  });
+
+  assert.ifError(moveError);
+  assert.ok(replacement, 'the subdirectory was moved after it was opened');
+  await assertSentinel(moved, 'moved subdirectory output');
+  assert.ok(existsSync(original), 'the replacement subdirectory still exists');
+  const current = await fs.lstat(original);
+  assert.equal(current.ino, replacement.ino, 'the replacement directory was preserved');
+  assert.deepEqual(await fs.readdir(original), []);
+});
+
+for (const teardown of ['stops', 'fails']) {
+  for (const rejects of [false, true]) {
+    test(`delivers the original ${rejects ? 'error' : 'result'} when teardown ${teardown}`,
+      linuxOnly, async (t) => {
+        const closeStarted = Promise.withResolvers();
+        const releaseClose = Promise.withResolvers();
+        const pendingCloses = [];
+        let callbackDone = false;
+        let terminal = false;
+
+        mockFilesystem(t, 'open', (open) => async (...args) => {
+          const handle = await open(...args);
+          const close = handle.close.bind(handle);
+          handle.close = () => {
+            if (!terminal) return close();
+            const pending = releaseClose.promise.then(close);
+            pendingCloses.push(pending);
+            closeStarted.resolve();
+            return pending;
+          };
+          return handle;
+        });
+        if (teardown === 'fails') {
+          for (const name of ['readdir', 'opendir', 'unlink', 'rmdir', 'rm']) {
+            mockFilesystem(t, name, (method) => async (...args) => {
+              if (!callbackDone) return method(...args);
+              terminal = true;
+              throw Object.assign(new Error('fixture cannot remove run artifacts'), { code: 'EIO' });
+            });
+          }
+        }
+
+        const expected = rejects ? new Error('original callback error') : { output: 'original result' };
+        const call = withRunDirectory(async (cwd) => {
+          t.after(() => removeFixture(cwd));
+          if (teardown === 'stops') {
+            const moved = `${cwd}-moved`;
+            await fs.rename(cwd, moved);
+            t.after(() => removeFixture(moved));
+            terminal = true;
+          } else {
+            await fs.writeFile(join(cwd, 'output.txt'), 'run output');
+          }
+          callbackDone = true;
+          if (rejects) throw expected;
+          return expected;
+        });
+        const delivered = call.then((result) => ({ result }), (error) => ({ error }));
+        const waitingForClose = Symbol('waiting for close');
+
+        try {
+          // Give the outcome continuations a turn while closing a handle remains blocked.
+          const outcome = await Promise.race([
+            delivered,
+            closeStarted.promise.then(() => setImmediate(waitingForClose)),
+          ]);
+          assert.ok(terminal, 'teardown encountered the changed name or I/O failure');
+          assert.notEqual(outcome, waitingForClose, 'the outcome waited for teardown to close a handle');
+          assert.strictEqual(rejects ? outcome.error : outcome.result, expected);
+        } finally {
+          releaseClose.resolve();
+          await delivered;
+          await Promise.all(pendingCloses);
+        }
+      });
+  }
+}
 
 test('keeps library stdout and stderr empty across transport paths', () => {
   // Capture raw bytes in a separate process so the test runner can report normally.

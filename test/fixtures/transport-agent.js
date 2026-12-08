@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readdirSync, writeFileSync, writeSync } from 'node:fs';
+import { chmodSync, mkdirSync, readdirSync, writeFileSync, writeSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const [mode, ...args] = process.argv.slice(2);
@@ -8,6 +8,19 @@ const [mode, ...args] = process.argv.slice(2);
 // Let a fixture exit on its own if the transport fails to terminate it.
 function waitForSignal() {
   setTimeout(() => { process.exitCode = 99; }, 10_000);
+}
+
+function writeArtifacts() {
+  writeFileSync('agent-output.json', '{}');
+  if (args.length === 0) return;
+
+  mkdirSync('artifacts/nested', { recursive: true });
+  writeFileSync('artifacts/output.txt', 'run output');
+  writeFileSync('artifacts/nested/output.txt', 'nested output');
+  if (args[0] === 'read-only') {
+    chmodSync('artifacts/output.txt', 0o400);
+    chmodSync('artifacts/nested', 0o400);
+  }
 }
 
 switch (mode) {
@@ -21,8 +34,11 @@ switch (mode) {
   case 'args':
     process.stdout.write(JSON.stringify(args));
     break;
+  case 'artifacts':
+    writeArtifacts();
+    break;
   case 'fail':
-    writeFileSync('agent-output.json', '{}');
+    writeArtifacts();
     process.stderr.write('fixture failed\n');
     process.exitCode = 3;
     break;
@@ -34,7 +50,7 @@ switch (mode) {
       process.on('SIGTERM', () => writeSync(2, 'SIGTERM\n'));
     }
     process.kill(-process.pid, 0);
-    writeFileSync('agent-output.json', '{}');
+    writeArtifacts();
     writeSync(1, `${process.pid}\n`);
     writeSync(2, 'fixture waiting\n');
     waitForSignal();
