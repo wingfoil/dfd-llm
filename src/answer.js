@@ -70,6 +70,18 @@ export const envelopeSchema = {
   ],
 };
 
+/**
+ * Selects the schema of a success answer's `state`: `result.state`, or `input.state` when `result`
+ * has none. The prompt prints the one the answer is checked against.
+ *
+ * @template S
+ * @param {{ input: { state: S }, result: { state?: S } }} call The call's schemas.
+ * @returns {S} The state's schema.
+ */
+export function stateSchemaOf(call) {
+  return call.result.state === undefined ? call.input.state : call.result.state;
+}
+
 /** A line ending of a fenced text: LF, CRLF or CR, which may be mixed in one text. */
 const lineEnding = /\r\n|\r|\n/;
 
@@ -125,10 +137,9 @@ export function checkAnswerValue(value, call) {
 
   if (envelope.ok) {
     const { result, state } = envelope;
-    const stateSchema = call.result.state === undefined ? call.input.state : call.result.state;
     const issues = [
       ...componentIssues(result, call.result.schema, '/result'),
-      ...componentIssues(state, stateSchema, '/state'),
+      ...componentIssues(state, stateSchemaOf(call), '/state'),
     ];
     return issues.length > 0 ? invalid(issues) : { code: 'ok', result, state };
   }

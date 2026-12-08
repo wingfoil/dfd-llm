@@ -5,7 +5,7 @@
  * @module dfd-llm/prompt
  */
 
-import { envelopeSchema } from './answer.js';
+import { envelopeSchema, stateSchemaOf } from './answer.js';
 import { canonicalJson } from './json.js';
 
 /**
@@ -89,11 +89,10 @@ function examplesSection(examples = []) {
  * @returns {string} The section's text.
  */
 function outputSection(call) {
-  const stateSchema = call.result.state === undefined ? call.input.state : call.result.state;
   return [
     schemaPart(`## Output\n${answerInstruction}`, envelopeSchema),
     schemaPart(resultLead, call.result.schema),
-    schemaPart(stateLead, stateSchema),
+    schemaPart(stateLead, stateSchemaOf(call)),
     schemaPart(errorLead, call.error.schema),
   ].join(emptyLine);
 }
