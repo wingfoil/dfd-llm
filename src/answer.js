@@ -1,0 +1,151 @@
+/**
+ * The check of an agent's answer, in two stages: first the fixed envelope, which holds no user
+ * schema, then each component of the branch `ok` selects against the call's own schema for it.
+ * Nothing is cached between checks. Internal: the main export does not re-export it.
+ *
+ * @module dfd-llm/answer
+ */
+
+import { sortIssues } from './json.js';
+import { compileCallSchema, createStrictValidator, errorsToIssues } from './schema.js';
+
+/** @typedef {import('./index.js').Issue} Issue */
+/** @typedef {import('ajv/dist/2020.js').AnySchema} AnySchema */
+
+/**
+ * What the check reads of a call, as its file is read.
+ *
+ * @typedef {object} AnswerSchemas
+ * @property {{ state: AnySchema }} input Its `state` is the state's schema when `result` has none.
+ * @property {{ schema: AnySchema, state?: AnySchema }} result The schemas of a success answer.
+ * @property {{ schema: AnySchema }} error The schema of an error answer.
+ */
+
+/**
+ * What an answer is: a success, the agent's error answer, or an answer that fails the check.
+ *
+ * @typedef {{ code: 'ok', result: unknown, state: unknown }
+ *   | { code: 'call-error', error: unknown }
+ *   | { code: 'response-invalid', issues: Issue[] }} Answer
+ */
+
+/** The schema every answer matches, whatever its call. */
+const envelopeSchema = {
+  oneOf: [
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['ok', 'result', 'state'],
+      properties: { ok: { const: true }, result: true, state: true },
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['ok', 'error'],
+      properties: { ok: { const: false }, error: true },
+    },
+  ],
+};
+
+/** A line that opens a code fence, with its optional language tag. */
+const openingFence = /^```[^\s`]*$/;
+
+/**
+ * Checks an agent's final text: trimmed, taken out of its code fence if it is in one, parsed as JSON
+ * and then checked as `checkAnswerValue` does. Throws when a schema it needs does not compile.
+ *
+ * @param {string} text The agent's final text.
+ * @param {AnswerSchemas} call The call's schemas.
+ * @returns {Answer} The answer; a text that is not JSON is `response-invalid` with one
+ *   `json-invalid` issue.
+ */
+export function checkAnswer(text, call) {
+  let value;
+  try {
+    value = JSON.parse(withoutFence(text.trim()));
+  } catch {
+    // The parser's own message depends on the Node.js version.
+    return invalid([
+      {
+        file: '',
+        path: '',
+        code: 'json-invalid',
+        severity: 'error',
+        message: 'expected the answer to be one JSON value',
+      },
+    ]);
+  }
+  return checkAnswerValue(value, call);
+}
+
+/**
+ * Checks an answer already parsed: the envelope first and, only when it matches, each component of
+ * its branch against that component's schema. Throws when a schema it needs does not compile.
+ *
+ * @param {unknown} value A JSON value.
+ * @param {AnswerSchemas} call The call's schemas.
+ * @returns {Answer} The answer, holding the value's own members, not copies; `response-invalid` has
+ *   the envelope's issues, or those of every failing component.
+ */
+export function checkAnswerValue(value, call) {
+  const matchesEnvelope = createStrictValidator().compile(envelopeSchema);
+  if (!matchesEnvelope(value)) {
+    return invalid(errorsToIssues(matchesEnvelope.errors, { file: '', pointer: '' }));
+  }
+  const envelope =
+    /** @type {{ ok: true, result: unknown, state: unknown } | { ok: false, error: unknown }} */ (
+      value
+    );
+
+  if (envelope.ok) {
+    const { result, state } = envelope;
+    const stateSchema = call.result.state === undefined ? call.input.state : call.result.state;
+    const issues = [
+      ...componentIssues(result, call.result.schema, '/result'),
+      ...componentIssues(state, stateSchema, '/state'),
+    ];
+    return issues.length > 0 ? invalid(issues) : { code: 'ok', result, state };
+  }
+
+  const { error } = envelope;
+  const issues = componentIssues(error, call.error.schema, '/error');
+  return issues.length > 0 ? invalid(issues) : { code: 'call-error', error };
+}
+
+/**
+ * Removes the code fence around a text, when both of its fence lines are there.
+ *
+ * @param {string} text A trimmed text.
+ * @returns {string} The lines between the fences; the text itself when it is not fenced.
+ */
+function withoutFence(text) {
+  const lines = text.split('\n');
+  const fenced =
+    lines.length > 1 &&
+    openingFence.test(lines[0].trimEnd()) &&
+    lines[lines.length - 1] === '```';
+  return fenced ? lines.slice(1, -1).join('\n') : text;
+}
+
+/**
+ * Validates one member of an answer against its schema, compiled as a root of its own.
+ *
+ * @param {unknown} member The member.
+ * @param {AnySchema} schema Its schema.
+ * @param {string} pointer The member's JSON Pointer in the answer.
+ * @returns {Issue[]} Its issues; `[]` when it matches.
+ */
+function componentIssues(member, schema, pointer) {
+  const validate = compileCallSchema(schema);
+  return validate(member) ? [] : errorsToIssues(validate.errors, { file: '', pointer });
+}
+
+/**
+ * Builds the answer that fails the check.
+ *
+ * @param {Issue[]} issues Its issues, in any order.
+ * @returns {Answer} The `response-invalid` answer, its issues sorted.
+ */
+function invalid(issues) {
+  return { code: 'response-invalid', issues: sortIssues(issues) };
+}
