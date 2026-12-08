@@ -7,8 +7,8 @@
  */
 
 import { spawn } from 'node:child_process';
-import { constants } from 'node:fs';
-import { chmod, mkdtemp, open, readdir, rm, rmdir, stat, unlink } from 'node:fs/promises';
+import { chmodSync, constants, lstatSync, rmdirSync, unlinkSync } from 'node:fs';
+import { lstat, mkdtemp, open, readdir, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -147,8 +147,12 @@ export const defaultTransport = createTransport();
 
 /*
  * The removal of a run directory. A process the run left behind may still be changing the tree, so a
- * path that was checked may name something else by the time it is used: a link out of the tree, say.
- * On Linux every step therefore starts from a directory that is held open, which cannot be redirected.
+ * path may name something else by the time it is used. One rule holds for every change teardown makes
+ * (a permission, an entry, the run directory itself): the directory it is made in or to, and each one
+ * above it up to the run directory, is checked to be still the one that was found under that name; if
+ * not, that part of the tree is left as it is. Check and change are synchronous calls, one after the
+ * other. On Linux each step also starts from a directory held open, which a link put in its place
+ * cannot redirect.
  */
 
 /** Linux's `O_PATH`, which `node:fs` does not name: it holds a directory whatever its mode is. */
@@ -168,94 +172,195 @@ function heldPath(handle) {
 }
 
 /**
- * Holds a new run directory, before anything else has been told of it.
+ * What tells one file-system entry from another.
  *
- * @param {string} directory The directory.
- * @returns {Promise<import('node:fs/promises').FileHandle | undefined>} The held directory, or
- * `undefined` where the system gives no way to work from it.
+ * @param {{ dev: bigint, ino: bigint }} stats The entry's status.
+ * @returns {string} Its identity.
  */
-async function holdRunDirectory(directory) {
-  if (process.platform !== 'linux') return undefined;
-  /** @type {import('node:fs/promises').FileHandle | undefined} */
-  let handle;
-  try {
-    handle = await open(directory, HOLD);
-    await stat(heldPath(handle));
-    return handle;
-  } catch {
-    await handle?.close();
-    return undefined;
-  }
+function identityOf({ dev, ino }) {
+  return `${dev}:${ino}`;
 }
 
 /**
- * Removes what a held directory contains, first giving its owner back any access to it that was taken
- * away. What cannot be removed is left, and the rest is still removed.
+ * Closes a held directory without being waited for.
  *
  * @param {import('node:fs/promises').FileHandle} handle The held directory.
- * @returns {Promise<void>}
  */
-async function emptyDirectory(handle) {
-  const held = heldPath(handle);
-  const { mode } = await handle.stat();
-  if ((mode & 0o700) !== 0o700) await chmod(held, mode | 0o700);
-  // Names are read as bytes: one need not be valid UTF-8.
-  for (const name of await readdir(held, { encoding: 'buffer' })) {
-    await removeEntry(Buffer.concat([Buffer.from(`${held}/`), name])).catch(() => {});
-  }
+function release(handle) {
+  handle.close().catch(() => {});
 }
 
 /**
- * Removes one entry of a held directory, with its content if it is a directory itself. A symbolic
- * link is removed, never followed.
+ * Holds a directory and reads which one it is.
  *
- * @param {Buffer} path The entry, named from the held directory.
- * @returns {Promise<void>}
+ * @param {Buffer} path The directory.
+ * @returns {Promise<{ handle: import('node:fs/promises').FileHandle, identity: string }>} The held
+ * directory and its identity; it rejects where the system gives no way to work from a handle.
  */
-async function removeEntry(path) {
-  /** @type {import('node:fs/promises').FileHandle} */
-  let handle;
+async function hold(path) {
+  const handle = await open(path, HOLD);
   try {
-    handle = await open(path, HOLD);
+    await stat(heldPath(handle));
+    return { handle, identity: identityOf(await handle.stat({ bigint: true })) };
   } catch (error) {
-    if (/** @type {{ code?: string }} */ (error).code !== 'ENOTDIR') throw error;
-    await unlink(path);
-    return;
+    release(handle);
+    throw error;
   }
-  try {
-    await emptyDirectory(handle);
-  } finally {
-    await handle.close();
+}
+
+/** A directory of a run tree, as teardown found it. */
+class TreeDirectory {
+  /**
+   * @param {Buffer} path Where it was found, named from its parent.
+   * @param {string | undefined} identity Which directory it is; `undefined` when that is not known,
+   * and then nothing in it is changed.
+   * @param {import('node:fs/promises').FileHandle} [handle] It as held, where that can be done.
+   * @param {TreeDirectory} [parent] The directory it is in; none for the run directory.
+   */
+  constructor(path, identity, handle, parent) {
+    this.path = path;
+    this.identity = identity;
+    this.handle = handle;
+    this.parent = parent;
   }
-  await rmdir(path);
+
+  /** @returns {Buffer} The path its entries are named from. */
+  get inside() {
+    return this.handle === undefined ? this.path : Buffer.from(heldPath(this.handle));
+  }
+
+  /** Throws unless it and every directory above it are still where they were found. */
+  verify() {
+    this.parent?.verify();
+    if (identityOf(lstatSync(this.path, { bigint: true })) !== this.identity) {
+      throw new Error('no longer in the run tree');
+    }
+  }
+
+  /**
+   * Makes one change in or to this directory, only if it is still part of the run tree.
+   *
+   * @param {() => void} make Makes the change, synchronously.
+   */
+  change(make) {
+    this.verify();
+    make();
+  }
 }
 
 /**
- * Removes a run directory and its content. It never rejects, so that it cannot replace a run's result
- * or error.
+ * The run directory as it is when new, before anything else has been told of it.
  *
  * @param {string} directory The directory.
- * @param {import('node:fs/promises').FileHandle | undefined} handle The directory as held since it
- * was created. Without it no access is restored, and the removal is Node.js's own, by path.
+ * @returns {Promise<TreeDirectory>} It, held where that can be done.
+ */
+async function findRunDirectory(directory) {
+  const path = Buffer.from(directory);
+  if (process.platform === 'linux') {
+    try {
+      const { handle, identity } = await hold(path);
+      return new TreeDirectory(path, identity, handle);
+    } catch {
+      // Without a handle it is known by its identity alone.
+    }
+  }
+  const identity = await lstat(path, { bigint: true }).then(identityOf, () => undefined);
+  return new TreeDirectory(path, identity);
+}
+
+/**
+ * Removes what a directory contains. A held one first has its owner's access given back, if any was
+ * taken away; without a handle no permission is changed.
+ *
+ * @param {TreeDirectory} directory The directory.
+ * @param {() => void} leave Called for each thing that is left behind.
  * @returns {Promise<void>}
  */
-async function removeRunDirectory(directory, handle) {
-  if (handle === undefined) {
-    await rm(directory, { recursive: true, force: true }).catch(() => {});
-    return;
+async function emptyDirectory(directory, leave) {
+  const { handle } = directory;
+  if (handle !== undefined) {
+    const { mode } = await handle.stat();
+    if ((mode & 0o700) !== 0o700) {
+      directory.change(() => chmodSync(heldPath(handle), mode | 0o700));
+    }
   }
-  // What was created is emptied, even if something else has taken its name since.
-  await emptyDirectory(handle).catch(() => {});
-  await handle.close().catch(() => {});
-  // Neither call follows a link or removes a directory that has content.
-  await rmdir(directory).catch(() => unlink(directory)).catch(() => {});
+  directory.verify();
+  // Names are read as bytes: one need not be valid UTF-8.
+  const names = await readdir(directory.inside, { encoding: 'buffer' });
+  for (const name of names.sort(Buffer.compare)) {
+    await removeEntry(directory, name, leave).catch(leave);
+  }
+}
+
+/**
+ * Removes one entry of a directory, with its content if it is a directory itself. A symbolic link is
+ * removed, never followed.
+ *
+ * @param {TreeDirectory} parent The directory the entry is in.
+ * @param {Buffer} name The entry's name.
+ * @param {() => void} leave Called for each thing that is left behind.
+ * @returns {Promise<void>} It rejects when the entry is left.
+ */
+async function removeEntry(parent, name, leave) {
+  const path = Buffer.concat([parent.inside, Buffer.from('/'), name]);
+  if (parent.handle === undefined) {
+    const stats = await lstat(path, { bigint: true });
+    if (stats.isDirectory()) {
+      await removeDirectory(new TreeDirectory(path, identityOf(stats), undefined, parent), leave);
+      return;
+    }
+  } else {
+    // Only `ENOTDIR`, which a link gives too, says that the entry is not a directory.
+    const held = await hold(path).catch((error) => {
+      if (error.code !== 'ENOTDIR') throw error;
+      return undefined;
+    });
+    if (held !== undefined) {
+      await removeDirectory(new TreeDirectory(path, held.identity, held.handle, parent), leave);
+      return;
+    }
+  }
+  parent.change(() => unlinkSync(path));
+}
+
+/**
+ * Removes a directory and its content. What cannot be removed is left, and the rest is still removed.
+ *
+ * @param {TreeDirectory} directory The directory.
+ * @param {() => void} leave Called for each thing inside it that is left behind.
+ * @returns {Promise<void>} It rejects when the directory itself is left.
+ */
+async function removeDirectory(directory, leave) {
+  try {
+    await emptyDirectory(directory, leave).catch(leave);
+    directory.change(() => rmdirSync(directory.path));
+  } finally {
+    if (directory.handle !== undefined) release(directory.handle);
+  }
+}
+
+/**
+ * Removes a run directory and its content. It resolves when that is done, or as soon as something is
+ * left behind, the rest of the removal then going on unwaited. It never rejects. So a removal that
+ * stops or fails neither replaces nor holds back a run's result or error.
+ *
+ * @param {TreeDirectory} directory The run directory.
+ * @returns {Promise<void>}
+ */
+function removeRunDirectory(directory) {
+  return new Promise((resolve) => {
+    const leave = () => resolve();
+    removeDirectory(directory, leave).then(leave, leave);
+  });
 }
 
 /**
  * Creates a new empty directory under the system's temporary directory, hands it to `use`, and
- * removes it with its content once `use` has ended, however it ended. What cannot be removed is left.
- * On Linux, directories in it that were made read-only or unreadable are given back to their owner to
- * be removed, and the removal stays in the tree even if a process is still changing it.
+ * removes it with its content once `use` has ended, however it ended. A symbolic link in it is removed
+ * and its target left alone. A directory that was renamed or moved, or whose name now leads
+ * elsewhere, is left as it is, as is anything that cannot be removed; neither changes nor holds back
+ * what `use` ended with. On Linux, directories made read-only or unreadable are given back to their
+ * owner to be removed.
  *
  * @template T
  * @param {(directory: string) => T | Promise<T>} use What to do in the directory.
@@ -263,10 +368,10 @@ async function removeRunDirectory(directory, handle) {
  */
 export async function withRunDirectory(use) {
   const directory = await mkdtemp(join(tmpdir(), 'dfd-llm-'));
-  const handle = await holdRunDirectory(directory);
+  const found = await findRunDirectory(directory);
   try {
     return await use(directory);
   } finally {
-    await removeRunDirectory(directory, handle);
+    await removeRunDirectory(found);
   }
 }
