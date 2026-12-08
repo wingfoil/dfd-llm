@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-003-resolve-static-references-to-embedded-call-schema-resources -->
+### N-024 · 2026-12-08 · trunk:adr-003-resolve-static-references-to-embedded-call-schema-resources
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-08T15:45:46Z
+- **Line:** trunk
+- **Element:** trunk:adr-003-resolve-static-references-to-embedded-call-schema-resources
+- **Reason:** origin-adr.approve@adr:adr-003-resolve-static-references-to-embedded-call-schema-resources waits for the approver
+- **Ready:** yes
+- **Head:** ec6ca301
+- **Evidence:** run adr-003-resolve-static-references-to-embedded-call-schema-resources/capture/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-024 --reason 'Approved origin-adr.approve@adr:adr-003-resolve-static-references-to-embedded-call-schema-resources at ec6ca301: run adr-003-resolve-static-references-to-embedded-call-schema-resources/capture/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
