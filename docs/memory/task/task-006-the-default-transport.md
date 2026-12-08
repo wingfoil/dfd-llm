@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -284,6 +284,20 @@ file and made no commit on the task branch.
   tsconfig.json` printed nothing. Its commits are `0f3e014` (`@types/node` `22.20.7` in
   `package.json` and `package-lock.json`) and `c5ca93c` (`src/transport.js`); round 1 above holds
   the evidence of the `@types/node` checks and of the paths with no red test, not re-run here.
+
+### refactor
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. One cleanup in `src/transport.js`,
+commit `2348f7e` on `trunk/task-006-the-default-transport`: the two copies of the lines that gather
+and decode `stdout` and `stderr` are one internal helper, `collect(stream)`. No behaviour, export or
+public type is meant to change; no test, package file or `README.md` was changed (the module is not
+exported).
+
+- Before the change, in <worktree> at `ac8173e`: `npm test` → exit 0, `tests 182`, `pass 182`,
+  `fail 0`, `skipped 0`.
+- After it: `npm test` → exit 0, the same counts, with its closing `typecheck`.
+- After that run, a search of `types/` for `reference|NodeJS|Buffer|node:|ImportMeta` matched
+  nothing: the declarations still refer to no Node.js type.
 
 ### For the retrospective
 
