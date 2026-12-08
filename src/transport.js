@@ -7,9 +7,9 @@
  */
 
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { chmod, lstat, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 
 /**
  * One process to run.
@@ -145,8 +145,47 @@ export function createTransport({ killGraceMs = 5000 } = {}) {
 export const defaultTransport = createTransport();
 
 /**
+ * Gives the owner full access to a directory and to every directory below it, so that its content can
+ * be removed. Symbolic links are not followed, and what cannot be changed is left as it is.
+ *
+ * @param {Buffer} path The top of the tree, as bytes: a name in it need not be valid UTF-8.
+ * @returns {Promise<void>}
+ */
+async function unlockDirectories(path) {
+  try {
+    const stats = await lstat(path);
+    if (!stats.isDirectory()) return;
+    // Before the listing, which needs the access being restored.
+    await chmod(path, stats.mode | 0o700);
+    for (const name of await readdir(path, { encoding: 'buffer' })) {
+      await unlockDirectories(Buffer.concat([path, Buffer.from(sep), name]));
+    }
+  } catch {
+    // The removal that follows is what counts; the rest of the tree is still unlocked.
+  }
+}
+
+/**
+ * Removes a directory and its content, restoring the access a process took away if it has to. It
+ * never rejects, so that it cannot replace a run's result or error.
+ *
+ * @param {string} directory The directory.
+ * @returns {Promise<void>}
+ */
+async function removeDirectory(directory) {
+  const remove = () => rm(directory, { recursive: true, force: true });
+  try {
+    await remove();
+  } catch {
+    await unlockDirectories(Buffer.from(directory));
+    await remove().catch(() => {});
+  }
+}
+
+/**
  * Creates a new empty directory under the system's temporary directory, hands it to `use`, and
- * removes it with its content once `use` has ended, however it ended.
+ * removes it with its content once `use` has ended, however it ended. Directories in it that were
+ * made read-only or unreadable are given back to their owner to be removed.
  *
  * @template T
  * @param {(directory: string) => T | Promise<T>} use What to do in the directory.
@@ -157,7 +196,6 @@ export async function withRunDirectory(use) {
   try {
     return await use(directory);
   } finally {
-    // A failed removal is ignored: it must not replace the run's result or error.
-    await rm(directory, { recursive: true, force: true }).catch(() => {});
+    await removeDirectory(directory);
   }
 }
