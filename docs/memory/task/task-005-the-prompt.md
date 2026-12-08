@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: backlog
+status: in-progress
 ---
 
 ## Context
@@ -55,12 +55,81 @@ The prompt `P`: a pure function of the call file and the input, the same byte fo
 
 <!-- Filled at the start of the work. -->
 
+One module, `src/prompt.js`, as `trunk:spec-001-dfd-llm-library-specification` § 13 cuts it, with no
+retry `R` (0.3.0). `src/index.js` does not export it, and `README.md` does not change. The names below
+are internal, no contract, and are what red and green meet on, so no ADR is raised for them
+(directive `adr-bounds`).
+
+### Names
+
+| Export | Is |
+|---|---|
+| `buildPrompt(call, input)` | returns the prompt `P` of § 6.1 as a string |
+
+- `call` is the call as its file is parsed, under the file's own key names (§ 4.3). Only `prompt`,
+  `examples`, `input.state`, `result.schema`, `result.state` and `error.schema` are read.
+- `input` is `{ state, parameters }`, both JSON values already checked (§ 6.2 step 1). Only those two
+  members are printed.
+- The function is synchronous, reads nothing else (no file, clock, environment or override) and
+  changes neither argument.
+
+### The text
+
+- Every JSON text is written by `canonicalJson` (`src/json.js`).
+- `\r\n` in `call.prompt` becomes `\n`, then trailing white space is removed (`trimEnd`). Reading the
+  files with `\n` line ends stays the loader's (`trunk:task-004-the-configuration-and-its-form-check`);
+  doing it here too lets this task show its `\r\n` case without the loader. A carriage return inside
+  an example, a schema or the input is written escaped by canonical JSON, so it puts no `\r` byte in
+  the prompt.
+- Inside `## Examples` and `## Input` every line follows the previous one after one `\n`, with no
+  empty line, between two examples included.
+- A call whose `examples` is absent or `[]` has no `## Examples` section.
+- `result.state` falls back to `input.state` only when it is `undefined`: `false` is a schema.
+
+### The envelope schema
+
+§ 6.3's envelope schema is already the constant `envelopeSchema` of `src/answer.js`. Green exports it
+and `src/prompt.js` imports it, so the schema printed and the schema checked cannot differ. This
+departs from § 13, where a module depends only on those above it and `src/answer.js` is listed below
+`src/prompt.js`; `src/answer.js` does not import `src/prompt.js`, so no cycle follows.
+
+### Tests
+
+`test/prompt.test.js` pins the whole prompt of a fixture call, with and without examples, as expected
+text written out in the test or under `test/fixtures/`, taken from § 6.1 and § 6.3 and not produced
+by the code.
+
 ## Execution Notes
 
 <!-- Every dev-loop step adds its own entry, a heading that starts with the step's name
 (`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
 check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
 
+### start
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Design is filled and the task is pulled to
+`in-progress` by `memory submit`. No code, test or package file was changed, and no test or check was
+run.
+
+- Read before the submit, in <trunk checkout> on `main` at `e4654c9`:
+  - `trunk:task-001-initialise-the-javascript-project` and
+    `trunk:task-002-canonical-json-and-the-validator-factories` are `done`, and
+    `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`
+    is `ready` (their files' frontmatter); its apply is finalized (commit `ae098aa`);
+  - `trunk:task-006-the-default-transport` is the only task `in-progress`, within the limit of 2;
+  - `npx --no-install wingfoil --version` → `0.3.2`;
+  - `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` lists
+    `dev-loop.start@task:task-005-the-prompt`;
+  - `git rev-parse HEAD main trunk/task-005-the-prompt` gave `e4654c9…` three times: the task branch
+    is cut from the current `main`.
+- The Context's sentence that the decision-log "does not exist yet" is out of date; `needs` carries
+  it.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
+
+- From reading `src/json.js`, not run: `canonicalJson` writes an object member whose value is
+  `undefined` as the text `undefined`, where `JSON.stringify` (§ 6.1) omits it. It is outside this
+  task if the input holds JSON values only; `trunk:task-009-one-call-input-override-run-and-outcome`,
+  which takes the caller's input, is where to confirm that.
