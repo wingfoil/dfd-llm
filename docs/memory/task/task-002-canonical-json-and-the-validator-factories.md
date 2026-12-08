@@ -390,6 +390,47 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commits `93ca69f` (`
     unchanged; `package.json`, the lockfile, `README.md` and `src/index.js` are not in it;
   - `npx --no-install wingfoil --version` → `0.3.2`.
 
+### review (round 2)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed
+`trunk:task-002-canonical-json-and-the-validator-factories` at `45c3e4e` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` § 2.1, § 4.3, § 5.1–5.4 and § 6.1, and its two
+accepted ADRs.
+
+- In <trunk checkout>, `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected
+  this review with record evidence pending. `npx --no-install wingfoil --version` returned
+  `0.3.2`. `npx --no-install wingfoil memory history task-002-canonical-json-and-the-validator-factories`
+  showed the earlier park at `8496580`.
+- In <worktree>, `npm test` exited 0 with 192 passed, 0 failed and 0 skipped.
+  `npm run typecheck` exited 0. `git diff --check 5366d7e^ HEAD` exited 0.
+  `git diff 5366d7e^ HEAD -- src/index.js package.json package-lock.json README.md` was empty.
+  The four direct dependencies have exact versions in `package.json` and matching root and
+  resolved entries in `package-lock.json`. Both modules have module-level and exported JSDoc.
+- In <worktree>, `npm run test -- test/zz-review-task-002.test.js` with a temporary review
+  suite exited 1 with 201 passed and 7 failed. Nine review probes passed, covering the earlier
+  dialect and own-member findings, both factories' JSON equality and error shapes, unchanged
+  verdicts on 13 draft meta-schema inputs, the ADR-002 refusals and working references.
+- **Embedded resource resolution.** Four relative IDs matching inherited JavaScript member
+  names allowed a number through an embedded string schema. A resource-local pointer triggered
+  a stack overflow, and an embedded ID under `prefixItems` was unresolved. A position-aware
+  resource and anchor index shared by preflight and compilation would address the class if
+  supported by the pinned validator. The alternative changes the supported contract.
+  `trunk:adr-003-resolve-static-references-to-embedded-call-schema-resources` records the
+  cases and options. `npx --no-install wingfoil memory search Ajv`,
+  `npx --no-install wingfoil memory search 'static reference'` and
+  `npx --no-install wingfoil memory search 'embedded resource'` found no open element that
+  settles it.
+- **Named-anchor checks.** An unresolved named anchor in unused `$defs` compiled.
+  `src/schema.js:241–248` validates the base resource and `src/schema.js:272–275` lets named
+  fragments pass. Check anchor existence at each visited schema position, using the same index
+  as for other references.
+- **Regression coverage.** The committed suite covers the dynamic-keyword refusals from
+  `trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas`.
+  It lacks the persistent cases required by
+  `trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly` for JSON
+  equality and error shapes, the schema-map and pointer refusals, and meta-schema verdicts.
+  Commit those regressions and cover the reference cases resolved by the new ADR.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
