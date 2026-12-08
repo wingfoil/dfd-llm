@@ -272,6 +272,19 @@ red amendment. No source, test or package file was changed.
   a file its request does not name (`scripts/runner/run.mjs` lines 1653–1657). The fixture's file
   name is chosen here; the decision-log gives none.
 
+### green (round 3)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. The red amendment is in (`ac8173e`,
+Codex), and the code of round 1 passes it unchanged. This run changed no source, test or package
+file and made no commit on the task branch.
+
+- In <worktree> at `ac8173e` (`git rev-parse HEAD`; `git status --short` printed nothing):
+  `npm test` → exit 0, `tests 182`, `pass 182`, `fail 0`, `skipped 0`, with its closing `typecheck`.
+- The code is that of round 1: `git diff c5ca93c ac8173e -- src package.json package-lock.json
+  tsconfig.json` printed nothing. Its commits are `0f3e014` (`@types/node` `22.20.7` in
+  `package.json` and `package-lock.json`) and `c5ca93c` (`src/transport.js`); round 1 above holds
+  the evidence of the `@types/node` checks and of the paths with no red test, not re-run here.
+
 ### For the retrospective
 
 - A group member that holds no pipe, left behind by a child that exits before the timeout, is not
