@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-decision-log.approve@decision-log:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0 -->
+### N-028 · 2026-12-08 · trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-08T17:21:40Z
+- **Line:** trunk
+- **Element:** trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0
+- **Reason:** origin-decision-log.approve@decision-log:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0 waits for the approver
+- **Ready:** yes
+- **Head:** e541d8f5
+- **Evidence:** run dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0/capture/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-028 --reason 'Approved origin-decision-log.approve@decision-log:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0 at e541d8f5: run dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0/capture/1 completed'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-004-close-the-reference-language-of-call-schemas -->
 ### N-027 · 2026-12-08 · trunk:adr-004-close-the-reference-language-of-call-schemas
 
