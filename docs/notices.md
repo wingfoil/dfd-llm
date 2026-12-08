@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-007-the-claude-code-adapter/start/3 -->
+### N-029 · 2026-12-08 · trunk:task-007-the-claude-code-adapter
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-08T17:23:09Z
+- **Line:** trunk
+- **Element:** trunk:task-007-the-claude-code-adapter
+- **Reason:** decision (run task-007-the-claude-code-adapter/start/3): For trunk:task-007-the-claude-code-adapter, is the argument order of spec-001 § 7.3 the contract, with success.json compared only for the same flags and values (order between flags ignored, model sonnet)? Approve = yes; reject = the order recorded in success.json is the contract and § 7.3 and the Acceptance are amended to it.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-029 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-decision-log.approve@decision-log:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0 -->
 ### N-028 · 2026-12-08 · trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0
 
