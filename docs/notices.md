@@ -13,20 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:halt-trunk-rejected-task-002-canonical-json-and-the-validator-factories -->
 ### N-023 · 2026-12-08 · trunk:task-002-canonical-json-and-the-validator-factories
 
-- **Status:** open
+- **Status:** closed 2026-12-08T15:41:49Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2026-12-08T15:25:02Z
 - **Line:** trunk
 - **Element:** trunk:task-002-canonical-json-and-the-validator-factories
 - **Reason:** trunk:task-002-canonical-json-and-the-validator-factories rejected 2 times in review: rule it first (npx wingfoil memory history task-002-canonical-json-and-the-validator-factories)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly -->
 ### N-022 · 2026-12-08 · trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly
