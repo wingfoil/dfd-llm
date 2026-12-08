@@ -353,6 +353,38 @@ one teardown of run directories, commit `37c384b` on `trunk/task-006-the-default
 - A search of `types/` for `reference|NodeJS|Buffer|node:|ImportMeta` matched nothing.
 - No permanent test of this path is committed: `.wingfoil/dna.yaml` gives the tests to the tester.
 
+### review (round 2)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed `trunk:task-006-the-default-transport`
+at `37c384b` against its Acceptance and `trunk:spec-001-dfd-llm-library-specification` § 6.2
+and § 7.1. Reject for a filesystem safety defect introduced by the permission repair.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this review as ready
+  with `record` evidence pending.
+- In <worktree>, `npm test` exited 0 with 182 passed, 0 failed and 0 skipped.
+  `npm run typecheck` and `git diff --check main...HEAD` each exited 0.
+- With a temporary `test/transport-review-round2.test.js`, `npm test` exited 0 with 188 passed,
+  0 failed and 0 skipped. The six probes verified removal of read-only and inaccessible root
+  or nested directories after callback success or rejection, preservation of a static symlink's
+  external target, and default SIGKILL escalation after the five-second grace. The probe was
+  removed. `git status --short --branch` showed only the worktree branch.
+- `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  and the dependency entries in `package.json` and `package-lock.json` verify exact, matching direct
+  pins, including development dependency `@types/node` at `22.20.7` with `types: ["node"]`.
+  After the build, `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta' types` found no Node.js type
+  references.
+- **Filesystem safety, path check and use race.** The fallback checks a directory with `lstat`
+  and then changes permissions by path in `src/transport.js:154–162`. Its target or an ancestor
+  can change in between, and the same path-based traversal can then enter a different tree.
+  Teardown can overlap with a process still holding the run directory (`src/transport.js:115–135`).
+  The conclusion comes from source inspection. The static-symlink probe covers the unchanged
+  tree. The previously rejected permission-denied cases pass.
+- `rg -n 'process\.kill|setTimeout\(|mkdtemp\(|chmod\(|lstat\(|rm\(.*recursive' src test/transport.test.js test/fixtures/transport-agent.js test/fixtures/transport-silence.js`
+  found one permission repair in the source. Confine the shared repair to the verified run
+  tree throughout traversal and mode changes. Anchor both to verified directory handles or
+  ensure writers are quiescent before doing path-based repair.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
