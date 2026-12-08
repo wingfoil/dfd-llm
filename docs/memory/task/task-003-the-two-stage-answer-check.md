@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -84,7 +84,8 @@ internal and no contract.
   it prefixes the returned paths with `/examples/<i>/output` and sets `file` itself.
 - **The fence** is removed only when the trimmed text has at least two lines, the first is three
   backticks with an optional language tag (no white space or backtick inside the tag), and the last
-  is three backticks; trailing white space of those two lines is ignored.
+  is three backticks; trailing white space of those two lines is ignored. A line ends with LF, CRLF
+  or CR, mixed or not.
 - **A text that does not parse** gives one issue: `file` `""`, `path` `""`, `code` `json-invalid`,
   `severity` `error`. Its message is the library's own and does not repeat the parser's, which
   depends on the Node.js version.
@@ -192,6 +193,26 @@ Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed `3bc1fdd` for
   in the same fence line parser before checking for paired fences. Standalone CR is a line ending
   in [CommonMark § 2.1](https://spec.commonmark.org/0.31.2/#characters-and-lines).
 
+### refactor (round 2)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Resumed after the review's park. Commit
+`eda45ee` on `trunk/task-003-the-two-stage-answer-check` fixes the fence line handling of
+`src/answer.js` for `trunk:task-003-the-two-stage-answer-check`: one pattern splits on LF, CRLF and
+CR, so every mix of the three is covered. It changes behaviour, as the review asked.
+
+- `test/answer-fence-lines.test.js` is new: the nine pairs of line endings at the two fence
+  boundaries (tagged success, untagged error), and for each ending a JSON value on several lines and
+  an unpaired opening fence. The Design's fence point now names the three endings.
+- Before the fix, `npm test` in `<worktree>` with that file reported 264 tests, 253 passed, 11
+  failed: the ten boundary cases with a CR and the several-lines CR case.
+- After it, `npm test` in `<worktree>` exited 0, and its output showed 264 tests, 264 passed, 0
+  failed, then the typecheck.
+- `git diff --stat 44d71f5 HEAD` lists `src/answer.js` and the new test file only:
+  `test/answer.test.js`, written by red, is untouched. No `package.json` or README change.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
+
+- `npm run test -- <files>` does not target files: npm appends them to the script's last command, so
+  the echoed script ran the whole suite and ends in `npm run typecheck <files>`.
