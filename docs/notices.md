@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly -->
+### N-022 · 2026-12-08 · trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-08T14:39:04Z
+- **Line:** trunk
+- **Element:** trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly
+- **Reason:** origin-adr.approve@adr:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly waits for the approver
+- **Ready:** yes
+- **Head:** bc469273
+- **Evidence:** run adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly/capture/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-022 --reason 'Approved origin-adr.approve@adr:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly at bc469273: run adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly/capture/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
