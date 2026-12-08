@@ -93,17 +93,17 @@ testSilently('the strict validator compiles a typed 2020-12 tuple and rejects ty
   assert.throws(() => validator.compile({ properties: { name: { type: 'string' } } }), /properties/);
 });
 
-testSilently('call roots can reuse an id and resolve their own anchor and reference', () => {
+testSilently('call roots can reuse an id and resolve their own JSON Pointer references', () => {
   const id = 'https://schemas.example.test/call';
   const stringRoot = {
     $id: id,
-    $defs: { value: { $anchor: 'value', type: 'string' } },
-    $ref: '#value',
+    $defs: { value: { type: 'string' } },
+    $ref: '#/$defs/value',
   };
   const numberRoot = {
     $id: id,
-    $defs: { value: { $anchor: 'value', type: 'number' } },
-    $ref: '#value',
+    $defs: { value: { type: 'number' } },
+    $ref: '#/$defs/value',
   };
   const original = structuredClone([stringRoot, numberRoot]);
 
@@ -119,21 +119,20 @@ testSilently('call roots can reuse an id and resolve their own anchor and refere
   assert.deepEqual([validateString.schema, validateNumber.schema], original);
 });
 
-testSilently('a call root keeps its static reference and validates recursive children', () => {
+testSilently('a call root keeps its JSON Pointer references and validates recursive children', () => {
   const root = {
     $id: 'https://schemas.example.test/node',
     $defs: {
       node: {
-        $anchor: 'node',
         type: 'object',
         required: ['name'],
         properties: {
           name: { type: 'string' },
-          children: { type: 'array', items: { $ref: '#node' } },
+          children: { type: 'array', items: { $ref: '#/$defs/node' } },
         },
       },
     },
-    $ref: '#node',
+    $ref: '#/$defs/node',
   };
   const original = structuredClone(root);
   const validate = compileCallSchema(root);
@@ -145,7 +144,7 @@ testSilently('a call root keeps its static reference and validates recursive chi
 });
 
 for (const [keyword, value, message] of [
-  ['$dynamicRef', '#value', /\$dynamicRef\b/],
+  ['$dynamicRef', '#/$defs/value', /\$dynamicRef\b/],
   ['$dynamicAnchor', 'node', /\$dynamicAnchor\b/],
 ]) {
   const subschema = { [keyword]: value };
@@ -158,7 +157,7 @@ for (const [keyword, value, message] of [
     testSilently(`a call schema rejects ${keyword} ${placement}`, () => {
       const root = {
         ...schema,
-        $defs: { value: { $anchor: 'value', type: 'string' }, ...schema.$defs },
+        $defs: { value: { type: 'string' }, ...schema.$defs },
       };
 
       assert.throws(() => compileCallSchema(root), message);
