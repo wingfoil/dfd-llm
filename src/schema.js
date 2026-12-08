@@ -2,13 +2,14 @@
  * The Ajv (JSON Schema draft 2020-12) factories of the library and the turning of validator errors
  * into issues. No instance is shared or cached, none prints, and no schema is rewritten before it is
  * compiled. Both factories read only an object's own members, so a JSON object has no member it does
- * not write (`toString`, `constructor`). Internal: the main export does not re-export them.
+ * not write (`toString`, `constructor`), and both replace Ajv's `const`, `enum` and `uniqueItems`,
+ * whose comparison calls such members. Internal: the main export does not re-export them.
  *
  * @module dfd-llm/schema
  */
 
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { jsonPointer, sortIssues } from './json.js';
+import { jsonEqual, jsonPointer, sortIssues } from './json.js';
 
 /** @typedef {import('./index.js').Issue} Issue */
 /** @typedef {import('ajv/dist/2020.js').AnySchema} AnySchema */
@@ -34,7 +35,7 @@ export function createCallSchemaValidator() {
   });
   // Ajv resolves `$anchor` but does not list it as a keyword, so strict mode would refuse it.
   validator.addKeyword('$anchor');
-  return validator;
+  return useJsonEquality(validator);
 }
 
 /**
@@ -43,19 +44,99 @@ export function createCallSchemaValidator() {
  * @returns {Ajv2020} A new instance.
  */
 export function createStrictValidator() {
-  return new Ajv2020({
+  const validator = new Ajv2020({
     allErrors: true,
     logger: false,
     strict: true,
     strictTypes: true,
     ownProperties: true,
   });
+  return useJsonEquality(validator);
+}
+
+/**
+ * Defines a keyword that compares JSON values, with the error shape and message of Ajv's own keyword
+ * of that name.
+ *
+ * @param {string} keyword The keyword.
+ * @param {(expected: any, data: any) => { message: string, params: object } | null} failureOf What
+ *   the data fails of the keyword's value; `null` when it passes.
+ * @returns {import('ajv/dist/2020.js').FuncKeywordDefinition} The definition.
+ */
+function comparisonKeyword(keyword, failureOf) {
+  return {
+    keyword,
+    errors: true,
+    compile(expected) {
+      // Ajv's own refusal, which its replaced keyword would otherwise take with it.
+      if (keyword === 'enum' && expected.length === 0) {
+        throw new Error('enum must have non-empty array');
+      }
+      /** @type {{ (data: unknown): boolean, errors?: Partial<ErrorObject>[] }} */
+      const check = (data) => {
+        const failure = failureOf(expected, data);
+        check.errors = failure === null ? [] : [{ keyword, ...failure }];
+        return failure === null;
+      };
+      return check;
+    },
+  };
+}
+
+/**
+ * The keywords the library implements itself, by `jsonEqual` (adr-002).
+ *
+ * @type {import('ajv/dist/2020.js').FuncKeywordDefinition[]}
+ */
+const comparisonKeywords = [
+  comparisonKeyword('const', (allowedValue, data) =>
+    jsonEqual(data, allowedValue)
+      ? null
+      : { message: 'must be equal to constant', params: { allowedValue } },
+  ),
+  {
+    ...comparisonKeyword('enum', (allowedValues, data) =>
+      allowedValues.some((/** @type {unknown} */ value) => jsonEqual(data, value))
+        ? null
+        : { message: 'must be equal to one of the allowed values', params: { allowedValues } },
+    ),
+    schemaType: 'array',
+  },
+  {
+    ...comparisonKeyword('uniqueItems', (unique, items) => {
+      if (!unique) return null;
+      for (let i = items.length - 1; i > 0; i -= 1) {
+        for (let j = i - 1; j >= 0; j -= 1) {
+          if (jsonEqual(items[i], items[j])) {
+            const message = `must NOT have duplicate items (items ## ${j} and ${i} are identical)`;
+            return { message, params: { i, j } };
+          }
+        }
+      }
+      return null;
+    }),
+    type: 'array',
+    schemaType: 'boolean',
+  },
+];
+
+/**
+ * Replaces Ajv's comparing keywords with the library's.
+ *
+ * @param {Ajv2020} validator An instance that has compiled nothing yet.
+ * @returns {Ajv2020} The same instance.
+ */
+function useJsonEquality(validator) {
+  for (const definition of comparisonKeywords) {
+    validator.removeKeyword(/** @type {string} */ (definition.keyword)).addKeyword(definition);
+  }
+  return validator;
 }
 
 /**
  * What each keyword of the draft 2020-12 vocabularies a call schema may use holds: one subschema, an
- * array or a map of subschemas, or a value that is no schema. `$dynamicRef` and `$dynamicAnchor` are
- * left out (adr-001), as are the keywords of earlier drafts and Ajv's extensions.
+ * array or a map of subschemas, or a value that is no schema. The refused keywords are left out, as
+ * are the keywords of earlier drafts and Ajv's extensions.
  *
  * @type {Map<string, 'schema' | 'array' | 'map' | 'value'>}
  */
@@ -64,7 +145,7 @@ for (const [kind, keywords] of /** @type {const} */ ([
   [
     'schema',
     'additionalProperties contains contentSchema else if items not propertyNames then ' +
-      'unevaluatedItems unevaluatedProperties',
+      'unevaluatedItems',
   ],
   ['array', 'allOf anyOf oneOf prefixItems'],
   ['map', '$defs dependentSchemas patternProperties properties'],
@@ -79,74 +160,131 @@ for (const [kind, keywords] of /** @type {const} */ ([
   for (const keyword of keywords.split(' ')) keywordKinds.set(keyword, kind);
 }
 
-/** The draft keywords a call schema may not use (adr-001). */
-const dynamicKeywords = new Set(['$dynamicAnchor', '$dynamicRef']);
+/**
+ * The draft keywords a call schema may not use: the dynamic references (adr-001) and
+ * `unevaluatedProperties` (adr-002).
+ */
+const refusedKeywords = new Set(['$dynamicAnchor', '$dynamicRef', 'unevaluatedProperties']);
 
 /**
  * Compiles a call file's schema as a root of its own, in a validator of its own, so that two schemas
  * may declare the same `$id`. Throws when the schema does not compile, or when any of its subschemas,
- * referenced or not, uses a keyword a call schema may not use; the error names the keyword.
+ * referenced or not, uses a keyword or a member name a call schema may not use, or a `$ref` that does
+ * not resolve; the error names what it refuses.
  *
  * @param {AnySchema} schema The schema.
  * @returns {ValidateFunction} Its validate function.
  */
 export function compileCallSchema(schema) {
-  checkKeywords(schema, []);
-  return createCallSchemaValidator().compile(schema);
+  const validator = createCallSchemaValidator();
+  checkCallSchema(schema, validator);
+  return validator.compile(schema);
 }
 
 /**
- * Checks the keywords of a schema and of every subschema it holds. Ajv does not do it: it skips the
- * definitions no reference reaches and admits keywords of its own (`$async`, `nullable`). Values
- * that are not schemas are not read, and a malformed one is left to Ajv's meta-schema.
+ * Checks a schema and every subschema it holds before Ajv compiles it. Ajv does not do it: it skips
+ * the definitions no reference reaches, admits keywords of its own (`$async`, `nullable`), ignores a
+ * member named `__proto__` and follows references through inherited members. Values that are not
+ * schemas are not read, and a malformed one is left to Ajv's meta-schema.
  *
- * @param {unknown} schema What is at a schema position.
- * @param {string[]} position The pointer segments of that position.
+ * @param {unknown} schema The schema.
+ * @param {Ajv2020} validator The validator that is to compile it.
  */
-function checkKeywords(schema, position) {
-  if (schema === null || typeof schema !== 'object') return;
-  for (const [keyword, value] of Object.entries(schema)) {
+function checkCallSchema(schema, validator) {
+  const { uriResolver } = validator.opts;
+  // As Ajv does: a trailing `#` or `#/` is dropped before resolving.
+  const resolveUri = (/** @type {string} */ base, /** @type {string} */ uri) =>
+    uriResolver.resolve(base, uri.replace(/#\/?$/, ''));
+  const resourceUri = (/** @type {string} */ uri) =>
+    uriResolver.serialize(uriResolver.parse(uri)).split('#')[0];
+  /** @type {Map<string, unknown>} The resources the schema holds, by URI. */
+  const resources = new Map();
+  /** @type {{ reference: string, base: string, where: string }[]} */
+  const references = [];
+
+  /**
+   * @param {unknown} node What is at a schema position.
+   * @param {string[]} position The pointer segments of that position.
+   * @param {string} parentBase The URI the enclosing schema resolves references against.
+   */
+  const visit = (node, position, parentBase) => {
+    if (node === null || typeof node !== 'object') return;
+    const id = Object.hasOwn(node, '$id') ? /** @type {{ $id: unknown }} */ (node).$id : undefined;
+    const base = typeof id === 'string' ? resolveUri(parentBase, id) : parentBase;
+    if (position.length === 0 || base !== parentBase) resources.set(resourceUri(base), node);
     const where = `at "${jsonPointer(...position)}"`;
-    if (dynamicKeywords.has(keyword)) {
-      throw new Error(`keyword "${keyword}" is not supported in a call schema, ${where}`);
-    }
-    const kind = keywordKinds.get(keyword);
-    if (kind === undefined) throw new Error(`strict mode: unknown keyword: "${keyword}" ${where}`);
-    if (keyword === '$ref' && typeof value === 'string' && !leadsToSchema(value)) {
-      throw new Error(`keyword "$ref": "${value}" does not point to a schema, ${where}`);
-    }
-    if (kind === 'schema') {
-      checkKeywords(value, [...position, keyword]);
-    } else if (kind !== 'value' && value !== null && typeof value === 'object') {
-      for (const [name, subschema] of Object.entries(value)) {
-        checkKeywords(subschema, [...position, keyword, name]);
+    for (const [keyword, value] of Object.entries(node)) {
+      if (refusedKeywords.has(keyword)) {
+        throw new Error(`keyword "${keyword}" is not supported in a call schema, ${where}`);
       }
+      const kind = keywordKinds.get(keyword);
+      if (kind === undefined) throw new Error(`strict mode: unknown keyword: "${keyword}" ${where}`);
+      const holdsNames = kind === 'map' || keyword === 'dependentRequired';
+      if (holdsNames && isObject(value) && Object.hasOwn(value, '__proto__')) {
+        throw new Error(`keyword "${keyword}": member name "__proto__" is not supported, ${where}`);
+      }
+      if (keyword === '$ref' && typeof value === 'string') {
+        references.push({ reference: value, base, where });
+      }
+      if (kind === 'schema') {
+        visit(value, [...position, keyword], base);
+      } else if (kind !== 'value' && value !== null && typeof value === 'object') {
+        for (const [name, subschema] of Object.entries(value)) {
+          visit(subschema, [...position, keyword, name], base);
+        }
+      }
+    }
+  };
+
+  visit(schema, [], '');
+  // Once every resource is known: a reference may come before the `$id` it names.
+  for (const { reference, base, where } of references) {
+    const uri = resourceUri(resolveUri(base, reference));
+    // A resource the schema does not hold may be one of the draft's meta-schemas.
+    const resource =
+      resources.get(uri) ??
+      (Object.hasOwn(validator.schemas, uri) ? validator.schemas[uri]?.schema : undefined);
+    if (resource === undefined || !fragmentLeadsToSchema(resource, reference)) {
+      throw new Error(`keyword "$ref": "${reference}" does not resolve to a schema, ${where}`);
     }
   }
 }
 
 /**
- * Tells whether a reference stays on schema positions: one whose JSON Pointer fragment enters a
- * value (a `default`, an unknown member) would have Ajv compile as a schema what was not checked.
+ * Tells an object from an array and from the other values.
  *
+ * @param {unknown} value Any value.
+ * @returns {value is object} `true` for an object that is not an array.
+ */
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Tells whether the JSON Pointer fragment of a reference leads to a schema through own members and
+ * schema positions only: Ajv would follow an inherited member, or compile a value (a `default`) as a
+ * schema. A fragment that is no pointer names an anchor, which Ajv resolves.
+ *
+ * @param {unknown} resource The schema the reference addresses.
  * @param {string} reference The value of a `$ref`.
  * @returns {boolean} `false` when its fragment is a pointer to something else than a schema.
  */
-function leadsToSchema(reference) {
+function fragmentLeadsToSchema(resource, reference) {
   const hash = reference.indexOf('#');
   const fragment = hash === -1 ? '' : reference.slice(hash + 1);
   if (!fragment.startsWith('/')) return true;
-  const tokens = decodeURIComponent(fragment)
-    .slice(1)
-    .split('/')
-    .map((token) => token.replaceAll('~1', '/').replaceAll('~0', '~'));
-  for (let index = 0; index < tokens.length; index += 1) {
-    const kind = keywordKinds.get(tokens[index]);
-    if (kind === undefined || kind === 'value') return false;
-    // An array's index or a map's name follows its keyword.
-    if (kind !== 'schema' && (index += 1) === tokens.length) return false;
+  let node = resource;
+  /** What `node` is: a schema, or the array or map of schemas a keyword holds. */
+  let holds = 'schema';
+  for (const escaped of decodeURIComponent(fragment).slice(1).split('/')) {
+    const token = escaped.replaceAll('~1', '/').replaceAll('~0', '~');
+    if (node === null || typeof node !== 'object' || !Object.hasOwn(node, token)) return false;
+    const next = holds === 'schema' ? keywordKinds.get(token) : 'schema';
+    if (next === undefined || next === 'value') return false;
+    holds = next;
+    node = /** @type {Record<string, unknown>} */ (node)[token];
   }
-  return true;
+  return holds === 'schema' && (typeof node === 'boolean' || isObject(node));
 }
 
 /**
