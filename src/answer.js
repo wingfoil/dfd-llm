@@ -22,11 +22,34 @@ import { compileCallSchema, createStrictValidator, errorsToIssues } from './sche
  */
 
 /**
- * What an answer is: a success, the agent's error answer, or an answer that fails the check.
+ * A success answer that passes the check.
  *
- * @typedef {{ code: 'ok', result: unknown, state: unknown }
- *   | { code: 'call-error', error: unknown }
- *   | { code: 'response-invalid', issues: Issue[] }} Answer
+ * @typedef {object} SuccessAnswer
+ * @property {'ok'} code The outcome's code.
+ * @property {unknown} result The answer's `result`.
+ * @property {unknown} state The answer's `state`.
+ */
+
+/**
+ * The agent's error answer that passes the check.
+ *
+ * @typedef {object} ErrorAnswer
+ * @property {'call-error'} code The outcome's code.
+ * @property {unknown} error The answer's `error`.
+ */
+
+/**
+ * An answer that fails the check.
+ *
+ * @typedef {object} InvalidAnswer
+ * @property {'response-invalid'} code The outcome's code.
+ * @property {Issue[]} issues Why it fails, sorted.
+ */
+
+/**
+ * What an answer is.
+ *
+ * @typedef {SuccessAnswer | ErrorAnswer | InvalidAnswer} Answer
  */
 
 /** The schema every answer matches, whatever its call. */
@@ -144,7 +167,7 @@ function componentIssues(member, schema, pointer) {
  * Builds the answer that fails the check.
  *
  * @param {Issue[]} issues Its issues, in any order.
- * @returns {Answer} The `response-invalid` answer, its issues sorted.
+ * @returns {InvalidAnswer} The `response-invalid` answer, its issues sorted.
  */
 function invalid(issues) {
   return { code: 'response-invalid', issues: sortIssues(issues) };
