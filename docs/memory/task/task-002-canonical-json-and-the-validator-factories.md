@@ -107,10 +107,13 @@ below are what red and green meet on; they are internal and no contract.
   `__proto__` member name in `properties`, `patternProperties`, `dependentSchemas`,
   `dependentRequired` or `$defs`, and every `$ref` that names no resource (of the schema, or a draft
   meta-schema) or whose pointer does not reach a schema through own members.
-- `trunk:adr-003-resolve-static-references-to-embedded-call-schema-resources`: the same check refuses
-  an `$id` below the root, a root `$id` naming an `Object.prototype` member, and an `$anchor` beneath
-  `prefixItems`, `dependentSchemas`, `contentSchema` or `unevaluatedItems`. A `$ref` that names an
-  anchor must name one the addressed resource declares.
+- `trunk:adr-003-resolve-static-references-to-embedded-call-schema-resources`, items 1 and 2: the same
+  check refuses an `$id` below the root and a root `$id` naming an `Object.prototype` member.
+- `trunk:adr-004-close-the-reference-language-of-call-schemas` (it supersedes adr-003 item 3 and the
+  references by URI of the two bullets above): the check refuses `$anchor` everywhere; a `$ref` other
+  than `#` or a JSON Pointer fragment of unescaped characters that reaches a schema of the same
+  document; a member `$id` in `$defs` or `dependentSchemas`; and a cycle of `$ref`s and in-place
+  subschemas.
 - `Issue` is the typedef `src/index.js` already declares.
 - A message names the failing keyword and what it expected: Ajv's own English message, plus the
   parameter it leaves out (the allowed values, the name of the additional property).
@@ -505,6 +508,41 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. No code or test chan
   - `git status --short` after removing the probe files → empty; the branch head is `af61372`;
   - `npx --no-install wingfoil memory search reference` showed no open ADR on this before the add.
 
+### refactor (round 7)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commits `6742c06` (`src/schema.js`) and
+`d067bab` (`test/schema-regressions.test.js`) implement
+`trunk:adr-004-close-the-reference-language-of-call-schemas` for
+`trunk:task-002-canonical-json-and-the-validator-factories`. The task is **not** submitted: it stays
+`in-progress` until red amends `test/schema.test.js`.
+
+- **adr-004, rules 1–5:** in `checkCallSchema`, as Design says. The branch for meta-schema URIs, the
+  anchor rules and `addKeyword('$anchor')` are gone. The approver's ruling (N-025) is rules 1–4; rule
+  5 and the character class of rule 3 are accepted with the ADR.
+- **The park's points** (review of `45c3e4e`):
+  - embedded resource resolution: the reason (one index shared by preflight and compilation) is
+    replaced by adr-003 and adr-004, which refuse embedded resources;
+  - named-anchor resolution: replaced by adr-004, which refuses `$anchor` and references by name at
+    every visited position, unused `$defs` included;
+  - regression coverage: the adr-002 cases of `af61372` are kept (references by name are now refused
+    by their form), and the cases adr-004 lists replace those of adr-003 item 3.
+- **Red amendment needed** (adr-004): four cases of `test/schema.test.js` declare `$anchor`, which the
+  ADR refuses, and fail with `keyword "$anchor": … is not supported`:
+  - `call roots can reuse an id and resolve their own anchor and reference`;
+  - `a call root keeps its static reference and validates recursive children`;
+  - `a call schema rejects $dynamicRef in an unreferenced $defs entry`;
+  - `a call schema rejects $dynamicAnchor in an unreferenced $defs entry`.
+- Evidence, in `<worktree>`:
+  - `npm test` before the change, at `af61372` → 210 tests, 210 passed;
+  - `npm test` on the content committed as `d067bab` → exit 1, 216 tests, 212 passed, 4 failed (the
+    four above), 0 skipped. `npm test` stops there, so `npm run typecheck` was run by itself → no
+    error;
+  - the controls of adr-004 (every character of the class in a pointer segment, `~0` and `~1`, a
+    pointer into each keyword holding a subschema, recursion beneath the keywords that move into the
+    instance, the root `$id`s of its list) are among the passing tests: no form inside the language
+    was seen to resolve wrongly;
+  - `git diff --stat af61372 HEAD` → `src/schema.js` and `test/schema-regressions.test.js` only.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
@@ -535,6 +573,8 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. No code or test chan
 - The two items above on embedded resources are now refused by adr-003 (`refactor (round 5)`).
 - The specification does not yet carry the amendment adr-003 announces either (§ 4.3, § 5.1 step 5,
   § 5.4, § 14).
+- The one specification amendment adr-004 announces for adr-001 … adr-004 is not made yet; it is no
+  action of `refactor` (`refactor (round 7)`).
 - adr-003's third cause says `json-schema-traverse` does not descend into `dependentSchemas`,
   `contentSchema` or `unevaluatedItems`. Its `index.js`, called with `allKeys: true`, appears to
   descend into object values and to skip only arrays such as `prefixItems` (read, not run). The
