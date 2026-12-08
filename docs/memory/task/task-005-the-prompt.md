@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -76,11 +76,12 @@ are internal, no contract, and are what red and green meet on, so no ADR is rais
 ### The text
 
 - Every JSON text is written by `canonicalJson` (`src/json.js`).
-- `\r\n` in `call.prompt` becomes `\n`, then trailing white space is removed (`trimEnd`). Reading the
-  files with `\n` line ends stays the loader's (`trunk:task-004-the-configuration-and-its-form-check`);
-  doing it here too lets this task show its `\r\n` case without the loader. A carriage return inside
-  an example, a schema or the input is written escaped by canonical JSON, so it puts no `\r` byte in
-  the prompt.
+- `\r\n` and a lone `\r` in `call.prompt` become `\n`, then trailing white space is removed
+  (`trimEnd`). Reading the files with `\n` line ends stays the loader's
+  (`trunk:task-004-the-configuration-and-its-form-check`); doing it here too lets this task show its
+  `\r\n` case without the loader, and covers a `\r` a YAML escape puts in the scalar. A carriage
+  return inside an example, a schema or the input is written escaped by canonical JSON, so it puts no
+  `\r` byte in the prompt.
 - Inside `## Examples` and `## Input` every line follows the previous one after one `\n`, with no
   empty line, between two examples included.
 - A call whose `examples` is absent or `[]` has no `## Examples` section.
@@ -202,6 +203,26 @@ Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed `0cafa90` for
   `src/answer.js`, which already handles LF, CRLF and CR. Normalize CRLF and lone CR together
   in the prose section of `buildPrompt` before trimming, and keep escaping JSON through the
   canonical serializer.
+
+### refactor (round 2)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Resumed after the review's park. Commit
+`c24f679` on `trunk/task-005-the-prompt` answers its one finding: `buildPrompt` writes both `\r\n`
+and a lone `\r` of `call.prompt` as `\n` before `trimEnd`. The call's `prompt` is the only text
+printed raw; the examples, the input and the schemas still go through `canonicalJson`, which escapes
+a `\r`. Design says the same. This changes behaviour, so it is a `fix` commit, not a pure refactor.
+
+- The same commit adds `test/prompt-line-ends.test.js`: seven line-end cases of `call.prompt`, and
+  one that puts a `\r` in every text the call and the input hold, keys included, and finds no `\r`
+  byte in the prompt. The cases pass the strings to `buildPrompt` directly; they parse no YAML file.
+- Before the change, `npm run test -- test/prompt-line-ends.test.js` in <worktree> (the script runs
+  the whole suite too) gave 281 tests, 274 passing, 7 failing, all among the new ones; the
+  trailing-`\r` case already passed.
+- `npm test` in <worktree> after the change exited 0 with its final typecheck; run again on `c24f679`,
+  its output gave 281 tests, 281 passing, 0 failing.
+- `git diff --stat 2537f35 HEAD -- test` listed only the new file: red's test file is unchanged.
+- `git log -1 --format=%h%n%an%n%B` showed `c24f679`, author `Claude Sonnet`, with both trailers.
+  `git status --short --branch` showed only the task branch header.
 
 ### For the retrospective
 
