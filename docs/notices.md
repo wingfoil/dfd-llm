@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-002-canonical-json-and-the-validator-factories/refactor/5 -->
+### N-025 · 2026-12-08 · trunk:task-002-canonical-json-and-the-validator-factories
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-08T16:09:17Z
+- **Line:** trunk
+- **Element:** trunk:task-002-canonical-json-and-the-validator-factories
+- **Reason:** decision (run task-002-canonical-json-and-the-validator-factories/refactor/5): Having reviewed the Ajv subject (adr-001, adr-002, adr-003), do you allow a fourth ADR to settle the five reference forms that still resolve wrongly, listed in the `refactor (round 5)` note of trunk:task-002-canonical-json-and-the-validator-factories?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-025 --reason "<ruling>" [--reject]`
+
 ## Closed
 
 <!-- runner:closed -->
