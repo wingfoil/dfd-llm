@@ -119,16 +119,21 @@ testSilently('call roots can reuse an id and resolve their own anchor and refere
   assert.deepEqual([validateString.schema, validateNumber.schema], original);
 });
 
-testSilently('a call root keeps its dynamic reference and validates recursive children', () => {
+testSilently('a call root keeps its static reference and validates recursive children', () => {
   const root = {
     $id: 'https://schemas.example.test/node',
-    $dynamicAnchor: 'node',
-    type: 'object',
-    required: ['name'],
-    properties: {
-      name: { type: 'string' },
-      children: { type: 'array', items: { $dynamicRef: '#node' } },
+    $defs: {
+      node: {
+        $anchor: 'node',
+        type: 'object',
+        required: ['name'],
+        properties: {
+          name: { type: 'string' },
+          children: { type: 'array', items: { $ref: '#node' } },
+        },
+      },
     },
+    $ref: '#node',
   };
   const original = structuredClone(root);
   const validate = compileCallSchema(root);
@@ -138,6 +143,28 @@ testSilently('a call root keeps its dynamic reference and validates recursive ch
   assert.deepEqual(root, original);
   assert.deepEqual(validate.schema, original);
 });
+
+for (const [keyword, value, message] of [
+  ['$dynamicRef', '#value', /\$dynamicRef\b/],
+  ['$dynamicAnchor', 'node', /\$dynamicAnchor\b/],
+]) {
+  const subschema = { [keyword]: value };
+
+  for (const [placement, schema] of [
+    ['at the root', subschema],
+    ['in a property subschema', { properties: { child: subschema } }],
+    ['in an unreferenced $defs entry', { $defs: { unused: subschema } }],
+  ]) {
+    testSilently(`a call schema rejects ${keyword} ${placement}`, () => {
+      const root = {
+        ...schema,
+        $defs: { value: { $anchor: 'value', type: 'string' }, ...schema.$defs },
+      };
+
+      assert.throws(() => compileCallSchema(root), message);
+    });
+  }
+}
 
 testSilently('validator errors become sorted issues with prefixed instance pointers', () => {
   const validate = createStrictValidator().compile({
