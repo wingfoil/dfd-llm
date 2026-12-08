@@ -119,6 +119,27 @@ check execution-notes refuses red, green, refactor or review without a non-empty
   `trunk:task-006-the-default-transport`, before this one.
 - Move: `npx --no-install wingfoil memory submit task-003-the-two-stage-answer-check`.
 
+### red
+
+Tester (Codex, `gpt-6.2-sol`), 2026-12-08. Commit `44d71f5` adds 24 red-first cases in
+`test/answer.test.js` for `trunk:task-003-the-two-stage-answer-check`. They follow the Acceptance,
+Cases, and Design and `trunk:spec-001-dfd-llm-library-specification` § 5.2, § 5.4 and § 6.3.
+They cover plain and fenced text, parse and envelope failures, both answer branches, sorted issues
+from every failing component, state fallback and explicit schemas, independent schema roots,
+and the parsed-value entry point. The existing suite provided the baseline.
+
+- In `<trunk checkout>`, `npx --no-install wingfoil --version` reported `0.3.2` and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected this red step with
+  `record` evidence pending. Both commands exited 0.
+- Before adding `test/answer.test.js`, `npm test` in `<worktree>` exited 0 with 216 passing tests
+  and a successful final typecheck.
+- With `test/answer.test.js`, `npm test` in `<worktree>` built declarations and exited 1 with 216
+  passing tests and one suite failure. The new suite stopped at import with `ERR_MODULE_NOT_FOUND`
+  for `src/answer.js`. The 24 case bodies and the final typecheck await green.
+- `git diff --cached --check` exited 0 before the test commit. `git log -1 --format=%h%n%B` showed
+  `44d71f5` with both required trailers. `git status --short --branch` showed only the task branch
+  header after committing the tests.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
