@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-004-close-the-reference-language-of-call-schemas -->
+### N-027 · 2026-12-08 · trunk:adr-004-close-the-reference-language-of-call-schemas
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-08T17:10:57Z
+- **Line:** trunk
+- **Element:** trunk:adr-004-close-the-reference-language-of-call-schemas
+- **Reason:** origin-adr.approve@adr:adr-004-close-the-reference-language-of-call-schemas waits for the approver
+- **Ready:** yes
+- **Head:** d07ae976
+- **Evidence:** run adr-004-close-the-reference-language-of-call-schemas/capture/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-027 --reason 'Approved origin-adr.approve@adr:adr-004-close-the-reference-language-of-call-schemas at d07ae976: run adr-004-close-the-reference-language-of-call-schemas/capture/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
