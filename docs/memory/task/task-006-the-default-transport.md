@@ -254,6 +254,24 @@ No test file was changed in any commit.
   - `defaultTransport` on a process ignoring `SIGTERM` → resolved at 6013 ms (1 s + 5 s grace).
   - That run reported `tests 178`, `pass 177`, `fail 1`, the same swallowing mock being there.
 
+### green (round 2, blocked, red amendment asked)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08.
+`trunk:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports`
+is `ready` (option A) and gives the test change to the tester, so this run asks the runner for that
+red amendment. No source, test or package file was changed.
+
+- The amendment is not there yet: `git log --all -- test/transport.test.js test/fixtures` shows
+  `25b36ac` as the only commit on `test/transport.test.js`.
+- In <worktree> at `c5ca93c`: `npm test` → `tests 174`, `pass 173`, `fail 1`
+  (`rejects a missing executable and removes the working directory`, "transport wrote to library
+  stdout"); `npm run typecheck` → exit 0.
+- The request names two files, one more than the line quoted in the decision-log:
+  `test/transport.test.js` and the new fixture `test/fixtures/transport-silence.js`. The decision-log
+  asks for one new fixture, and the runner's `amendment-scope` check fails an amendment that changes
+  a file its request does not name (`scripts/runner/run.mjs` lines 1653–1657). The fixture's file
+  name is chosen here; the decision-log gives none.
+
 ### For the retrospective
 
 - A group member that holds no pipe, left behind by a child that exits before the timeout, is not
