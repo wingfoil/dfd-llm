@@ -63,6 +63,26 @@ grouped run, the resume and the unknown-session recognition are 0.2.0 (spec § 9
 
 <!-- Filled at the start of the work. -->
 
+One module, `src/agents/claude-code.js`, as `trunk:spec-001-dfd-llm-library-specification` § 13 cuts
+it. It imports nothing (no `node:` module, so no need of
+`trunk:task-006-the-default-transport`), and `src/index.js` does not export it. The names below are
+internal, no contract, and are what red and green meet on, so no ADR is raised for them (directive
+`adr-bounds`).
+
+| Export | Does |
+|---|---|
+| `buildArgs(model)` → `string[]` | a new array with the arguments of a new run, not persisted (§ 7.3) |
+| `parseOutput(stdout)` → `ParsedOutput` | parses the standard output; never throws for a string |
+
+`ParsedOutput` is `{ finalText: string | null, sessionId: string | null, error: boolean,
+tokens: { input: number, output: number } | null }`.
+
+- Output that does not parse as JSON, or parses to anything but a non-null, non-array object, gives
+  `{ finalText: null, sessionId: null, error: true, tokens: null }`.
+- The unknown-session flag of § 7.3, the grouped run and the resume are 0.2.0 and are not built.
+- **Open:** the order of the arguments (Execution Notes, `start (third run)`). The task is pulled
+  only once the approver has ruled on it.
+
 ## Execution Notes
 
 <!-- Every dev-loop step adds its own entry, a heading that starts with the step's name
@@ -110,6 +130,34 @@ check execution-notes refuses red, green, refactor or review without a non-empty
 - To go on: the change of `docs/bootstrap/bootstrap.md` § 11 step 9 is raised through
   `governance-evolution`, approved and applied on `main`, and its decision-log is added to this
   task's `needs` with `memory amend`. Closing the notice before that only spends another run.
+
+### start (third run, a ruling asked)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. The task stays in `backlog`:
+  `memory submit` was not run, so no `in-progress` slot is held while the question is open.
+- The block of the two earlier runs is gone. In <trunk checkout> on `main`: this file's `needs`
+  holds `dl-004`, whose status is `ready`; `.wingfoil/dna.yaml` lines 48–49 hold
+  `sources: [src/, schemas/, bin/]` and `tests: [test/]`; `.wingfoil/workflows/bindings.yaml` lines
+  18–20 bind `types`. `dl-004` asks nothing more of this task than its P6 condition (raise a `node:`
+  import), which the Design does not meet.
+- **The Acceptance cannot be met as written.** Its first bullet asks for the arguments exactly in the
+  order of § 7.3, and for them to equal the invocation recorded in
+  `test/fixtures/claude-code/success.json`. The two orders differ (read both: § 7.3, "New run, not
+  persisted"; `success.json`, `invocation.args`):
+  - § 7.3 and the Acceptance: `-p --output-format json --model <m> --tools "" --setting-sources ""
+    --strict-mcp-config --no-session-persistence --settings {…}`;
+  - the recording: `-p --output-format json --tools "" --setting-sources "" --strict-mcp-config
+    --model sonnet --no-session-persistence --settings {…}`.
+- The flags and values are the same; only the place of `--model <m>` differs. § 7.3 says
+  `success.json` "holds the exact invocation below", which is not so for the order. `group-first.json`
+  also has `--model` after `--strict-mcp-config`. No command was run against Claude Code, so that the
+  CLI ignores the order is **unverified**; the order of § 7.3 is not the one of any new-run recording
+  read here.
+- **Asked of the approver:** approve = the order of § 7.3 is the contract, and the comparison with
+  `success.json` is of the same flags, each with its value, the order between flags ignored, with the
+  recording's model `sonnet`; reject = the recorded order is the contract, and § 7.3 and the
+  Acceptance are amended to it.
+- No test and no code was written; <worktree> has no change.
 
 ### For the retrospective
 
