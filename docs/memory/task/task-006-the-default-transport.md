@@ -420,6 +420,41 @@ changed; no export or public type did.
     **unverified**.
 - No permanent test of this path is committed: `.wingfoil/dna.yaml` gives the tests to the tester.
 
+### review (round 3, blocked on cleanup cases)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed `trunk:task-006-the-default-transport`
+at `807bbe3` against its Acceptance and `trunk:spec-001-dfd-llm-library-specification` § 6.2
+and § 7.1. Raised `trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0` to
+establish the cases after two rejects on run directory cleanup, as required by `dev-loop.review`
+and `release-conventions`. The task stays `in-review`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed the review as ready with
+  `record` evidence pending. `npx --no-install wingfoil memory history task-006-the-default-transport`
+  showed the two cleanup rejects at `122fdc9` and `59a9505`. Notice N-026 records the approver's
+  resumption. The `memory search cleanup`, `memory search transport` and `memory search platform`
+  queries through `npx --no-install wingfoil` found no ruling that sets these cases.
+- In <worktree>, `npm test` exited 0 with 182 passed, 0 failed and 0 skipped.
+  `npm run typecheck` and `git diff --check main...HEAD` each exited 0.
+  `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  confirmed the exact development pin of `@types/node` `22.20.7`, matching the lockfile and
+  loaded through `types: ["node"]`. The other direct pins were checked by `npm test`.
+  `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta' types` matched nothing.
+- **Resource cleanup.** `npm run test -- test/transport-review-round3.test.js` with a temporary
+  probe exited 1 with 184 passes and two failed assertions. The native Linux path removed the
+  read-only subdirectory and its artifact after both success and rejection. Selecting the
+  non-Linux branch on the same host left the artifact in both cases while preserving the original
+  result or error. `src/transport.js:177–188,242–245` shows the same fallback is used when the
+  handle or `/proc/self/fd` check fails. Other platforms were not exercised. The probe cleaned up
+  its fixtures and `git status --short --branch` showed a clean worktree after its removal.
+- **Filesystem safety.** From `src/transport.js:198–229,247–251`, a handle preserves the identity
+  of an opened directory even if it is moved out of the run tree. The final removal still uses
+  the name, which may then refer to a replacement. `rg -n 'process\.kill|setTimeout\(|mkdtemp\(|chmod\(|rmdir\(|rm\(.*recursive' src test/transport.test.js test/fixtures/transport-agent.js test/fixtures/transport-silence.js`
+  found one source cleanup with the handle-based traversal and the path-based fallback. Both
+  strategies need to confine cleanup to the verified run tree throughout teardown or establish
+  that writers are quiescent. Concurrent moves and fallback safety were reviewed from the code
+  only.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
