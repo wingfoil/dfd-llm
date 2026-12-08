@@ -330,6 +330,24 @@ answers the review of `trunk:task-002-canonical-json-and-the-validator-factories
   - `git status --short` after the commit → clean; no test file, `package.json`, lockfile or
     `README.md` is in the commit.
 
+### refactor (round 3)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. No code changed. The task is **not**
+submitted: it stays `in-progress` until
+`trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly`, raised by this
+step, is settled.
+
+- The three points of the review are implemented at `327621f`, and red's amendment `8bdceb8` passes:
+  `npm test` in `<worktree>` → 192 tests, 192 passed, 0 failed, then `typecheck` with no error.
+- Probes of the review's "JSON object members" class, in a temporary
+  `test/zz-tmp-probe.test.js` (`npm run test -- test/zz-tmp-probe.test.js`, removed, never
+  committed), found that `ownProperties` does not cover the whole class. The seven observed rows are
+  in the ADR's Context. Correcting them means replacing Ajv keyword code or narrowing the call-schema
+  contract, so the choice is not made here. This replaces the open "bug or ADR" question under
+  **For the retrospective**.
+- `npx --no-install wingfoil memory search Ajv` and `… memory search toString` in
+  `<trunk checkout>` showed no open element on it. `npx --no-install wingfoil --version` → `0.3.2`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
