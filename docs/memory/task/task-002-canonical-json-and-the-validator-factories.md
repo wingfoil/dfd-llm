@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -77,6 +77,7 @@ below are what red and green meet on; they are internal and no contract.
 | `jsonPointer(...segments)` → `string` | the RFC 6901 pointer of the segments (strings or numbers), `~` written `~0` and `/` written `~1`; `''` for none |
 | `compareCodeUnits(a, b)` → `number` | negative, zero or positive, comparing with `<` and `>`, never `localeCompare` |
 | `sortIssues(issues)` → `Issue[]` | a new array sorted by `file`, then `path`, then `code`; the input is left as it is |
+| `jsonEqual(a, b)` → `boolean` | whether two values are the same JSON value, by own members only, calling none (`trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly`) |
 
 - `canonicalJson` writes the text itself, recursively, and uses `JSON.stringify` only for keys and
   primitive values. Rebuilding an object with its keys sorted and stringifying that would not do:
@@ -100,6 +101,12 @@ below are what red and green meet on; they are internal and no contract.
   `$dynamicRef` and `$dynamicAnchor`
   (`trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas`), and refuses
   a `$ref` whose JSON Pointer fragment leaves the schema positions.
+- `trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly`: both
+  factories replace `const`, `enum` and `uniqueItems` with keywords that use `jsonEqual`, with Ajv's
+  error shape and messages. The check before compiling also refuses `unevaluatedProperties` and a
+  `__proto__` member name in `properties`, `patternProperties`, `dependentSchemas`,
+  `dependentRequired` or `$defs`, and every `$ref` that names no resource (of the schema, or a draft
+  meta-schema) or whose pointer does not reach a schema through own members.
 - `Issue` is the typedef `src/index.js` already declares.
 - A message names the failing keyword and what it expected: Ajv's own English message, plus the
   parameter it leaves out (the allowed values, the name of the additional property).
@@ -348,6 +355,41 @@ step, is settled.
 - `npx --no-install wingfoil memory search Ajv` and `… memory search toString` in
   `<trunk checkout>` showed no open element on it. `npx --no-install wingfoil --version` → `0.3.2`.
 
+### refactor (round 4)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commits `93ca69f` (`src/json.js`) and
+`45c3e4e` (`src/schema.js`) implement
+`trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly` for
+`trunk:task-002-canonical-json-and-the-validator-factories`, and the task is submitted to
+`in-review`.
+
+- **The review's three points** (park of `55856a9`): the schema dialect is `327621f`; reference
+  resolution is replaced by
+  `trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas` (`327621f`);
+  JSON object members is `ownProperties` (`327621f`), whose reason adr-002 replaces for what the
+  option does not cover.
+- **adr-002, items 1–4:** as Design says. Item 5: no throw is turned into an issue.
+- **One addition in item 4's class:** `{"$ref":"toString"}`, naming no resource, compiled at
+  `8bdceb8` code into a validator that accepted `1` (so did `constructor`, `__proto__`, `valueOf`,
+  `hasOwnProperty`). Every `$ref` must now name a resource, whatever its fragment, in unused `$defs`
+  too.
+- **No committed test covers adr-002.** Red's tests predate it and contradict nothing in it, so no
+  red amendment was asked and none was written here. The checks below were a temporary
+  `test/zz-tmp-probe.test.js`, removed and never committed; review has to re-run what it relies on.
+- Evidence, in `<worktree>`:
+  - the probe (`npm run test -- test/zz-tmp-probe.test.js`, which runs the whole suite too) passed
+    for: both factories' meta-schema validation equal to a plain `Ajv2020` on 13 schemas (adr-002's
+    feasibility question); rows 3–5 of adr-002 and equal objects holding `constructor`; the error
+    shape of the three keywords; `unevaluatedProperties` at three positions; `__proto__` in the five
+    maps; rows 6–7 and other references that do not resolve; references that resolve (pointers,
+    embedded and relative `$id`, a draft meta-schema), save the two cases under **For the
+    retrospective**;
+  - `npm test` at `45c3e4e` → 192 tests, 192 passed, 0 failed, 0 skipped, then `typecheck` with no
+    error;
+  - `git diff --stat 8bdceb8 HEAD` → `src/json.js` and `src/schema.js` only, so red's test files are
+    unchanged; `package.json`, the lockfile, `README.md` and `src/index.js` are not in it;
+  - `npx --no-install wingfoil --version` → `0.3.2`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
@@ -365,5 +407,15 @@ step, is settled.
     a string.
 - `trunk:spec-001-dfd-llm-library-specification` § 5.4 still lists `$dynamicRef`, and § 4.3 and
   § 5.1 step 5 do not yet carry the amendment that adr-001 announces.
+- Nor the one adr-002 announces (§ 4.3, § 5.1 step 5, § 5.4, § 14); this step did not amend the
+  specification.
+- **Open defect, not fixed** (found in `refactor (round 4)`, Ajv 8.20.0): a resource declared with a
+  relative `$id` named like an `Object.prototype` member, under a root with no `$id`, is not applied:
+  `{"$defs":{"a":{"$id":"toString","type":"string"}},"$ref":"toString"}` accepts `1`. It was so
+  before this round. Refusing it narrows the contract beyond adr-002 and correcting it reaches into
+  Ajv's internals, so neither was chosen; a candidate for `bug-ingest`.
+- Found in the same probe: `{"$defs":{"r":{"$id":"urn:example:b","$ref":"#/$defs/s","$defs":{"s":{"type":"string"}}}},"$ref":"urn:example:b"}`
+  fails to compile with `Maximum call stack size exceeded`, also without the library's check. It
+  rejects a valid schema with an unhelpful message; it accepts nothing.
 - Notices N-012 and N-013 were closed as solved while the `needs` they name were unchanged (see
   `start (round 2, not pulled)`).
