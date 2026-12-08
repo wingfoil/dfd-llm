@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -493,6 +493,42 @@ Reject and return for the tester's red round required by the decision, followed 
   or failed cleanup, and keep teardown silent. The C4–C6 findings are from source inspection.
 
 Red amendment (trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0): test/transport.test.js, test/fixtures/transport-agent.js, test/fixtures/transport-silence.js
+
+### refactor (round 4)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Addresses review round 4 against
+`trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0`, commit `1066ba8` on
+`trunk/task-006-the-default-transport`. Only `src/transport.js` changed; no export or public type
+did. Red's tests (`8e5a2d7`) are untouched.
+
+- **Acceptance coverage (C1–C6).** The tester's red round is `8e5a2d7`. Before the fix, at that
+  commit: `npm test` → exit 1, `tests 204`, `pass 197`, `fail 7` (the changed run directory with and
+  without handles, the moved subdirectory, the four outcome deliveries).
+- **Containment (C4, C6).** The two teardown paths are one walk, with or without handles. Every
+  `chmod`, `unlink` and `rmdir`, the final one included, is made after checking that its directory
+  and each one above it, up to the run directory, still has under its name the identity (device and
+  inode) found there. The run directory's identity is read before `use` is called. A mismatch leaves
+  that part as it is. Without handles ordinary artifacts are still removed and no mode is changed;
+  the recursive `rm` by path is gone.
+- **Outcome delivery (C5).** The caller waits for a removal that succeeds, and no longer once
+  something is left behind: the rest of the walk goes on unwaited. Handles are closed unwaited.
+- The helper's containment description is updated with it.
+- After the fix: `npm test` → exit 0 with its closing `typecheck`, `tests 204`, `pass 204`,
+  `fail 0`, `skipped 0`. A search of `types/` for
+  `reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory` matched nothing.
+- With a temporary `test/transport-probe.test.js`, removed afterwards: `npm test` → `tests 208`,
+  `pass 208`, `fail 0`. Its four cases: modes `000`, `600`, `300`, `500` at four levels with a name
+  that is not UTF-8, and a run that removed its own directory; a tree 40 directories deep with
+  200-character names, and no handle left open after 50 runs; 200 teardowns with a worker thread
+  swapping subdirectories for links to an outside directory, with handles and without, no round
+  changing the outside file count.
+- Limits, read from the code and not run:
+  - the check and the change are separate system calls, so another process moving a directory
+    between them is not stopped; no call of `node:fs` that does both at once was found
+    (**unverified** that none exists);
+  - without handles, a replacement that reuses the original's inode number would pass the check;
+  - the outcome still waits for the removal done before the first thing left behind, and for a call
+    that never returns.
 
 ### For the retrospective
 
