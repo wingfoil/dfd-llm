@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:halt-trunk-rejected-task-006-the-default-transport -->
+### N-026 · 2026-12-08 · trunk:task-006-the-default-transport
+
+- **Status:** open
+- **Kind:** halt
+- **Opened:** 2026-12-08T16:32:16Z
+- **Line:** trunk
+- **Element:** trunk:task-006-the-default-transport
+- **Reason:** trunk:task-006-the-default-transport rejected 2 times in review: rule it first (npx wingfoil memory history task-006-the-default-transport)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 <!-- key:decision-trunk-task-002-canonical-json-and-the-validator-factories/refactor/5 -->
 ### N-025 · 2026-12-08 · trunk:task-002-canonical-json-and-the-validator-factories
 
