@@ -24,24 +24,14 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Reason:** runner failure: git fetch -q origin: ssh: Could not resolve hostname github.com: Temporary failure in name resolution (the notice closes by itself once the line runs again without a failure)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --dry-run`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-decision-log.approve@decision-log:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports -->
-### N-020 · 2026-12-05 · trunk:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports
+## Closed
 
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-05T16:14:04Z
-- **Line:** trunk
-- **Element:** trunk:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports
-- **Reason:** origin-decision-log.approve@decision-log:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports waits for the approver
-- **Ready:** yes
-- **Head:** 3149f1c8
-- **Evidence:** run dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports/capture/1 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-020 --reason 'Approved origin-decision-log.approve@decision-log:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports at 3149f1c8: run dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports/capture/1 completed'`
+<!-- runner:closed -->
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas -->
 ### N-019 · 2026-12-05 · trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas
 
-- **Status:** open
+- **Status:** closed 2026-12-08T14:07:41Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-05T16:02:10Z
 - **Line:** trunk
@@ -52,9 +42,19 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Evidence:** run adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas/capture/1 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-019 --reason 'Approved origin-adr.approve@adr:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas at cf1adfdf: run adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas/capture/1 completed'`
 
-## Closed
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-decision-log.approve@decision-log:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports -->
+### N-020 · 2026-12-05 · trunk:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports
 
-<!-- runner:closed -->
+- **Status:** closed 2026-12-08T14:07:41Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-05T16:14:04Z
+- **Line:** trunk
+- **Element:** trunk:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports
+- **Reason:** origin-decision-log.approve@decision-log:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports waits for the approver
+- **Ready:** yes
+- **Head:** 3149f1c8
+- **Evidence:** run dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports/capture/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-020 --reason 'Approved origin-decision-log.approve@decision-log:dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports at 3149f1c8: run dl-005-red-amendment-of-the-transport-tests-their-process.stdout-mock-swallows-the-test-runner-s-own-reports/capture/1 completed'`
 
 <!-- key:blocked-trunk-task-007-the-claude-code-adapter/start/2 -->
 ### N-016 · 2026-12-05 · trunk:task-007-the-claude-code-adapter
