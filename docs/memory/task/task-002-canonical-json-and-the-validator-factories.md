@@ -94,6 +94,12 @@ below are what red and green meet on; they are internal and no contract.
 | `compileCallSchema(schema)` → validate function | compiles the schema as a root, in a new call-schema validator; throws Ajv's error when it does not compile |
 | `errorsToIssues(errors, { file, pointer })` → `Issue[]` | one issue per validator error: `file` as given, `path` the `pointer` followed by the error's `instancePath`, `code` `form-invalid`, `severity` `error`, and the message; sorted with `sortIssues` |
 
+- After the review of `55856a9`: both factories also set `ownProperties: true`, and
+  `compileCallSchema` first checks the keywords at every schema position, throwing an error that
+  names the keyword. It admits the keywords of the draft 2020-12 vocabularies only, without
+  `$dynamicRef` and `$dynamicAnchor`
+  (`trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas`), and refuses
+  a `$ref` whose JSON Pointer fragment leaves the schema positions.
 - `Issue` is the typedef `src/index.js` already declares.
 - A message names the failing keyword and what it expected: Ajv's own English message, plus the
   parameter it leaves out (the allowed values, the name of the additional property).
@@ -292,6 +298,38 @@ Reviewer (Codex, `gpt-6.2-sol`), 2026-12-05. Reviewed
   behaviors. The new ADR records the feasibility checks and scope options. The review rejects
   the task on the three classes above.
 
+### refactor (round 2)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Commit `327621f` (`src/schema.js` only)
+answers the review of `trunk:task-002-canonical-json-and-the-validator-factories`. The task is
+**not** submitted: it stays `in-progress` until red amends one test.
+
+- **Schema dialect:** `compileCallSchema` checks every schema position, unused `$defs` included,
+  against the draft 2020-12 vocabularies, so `$async`, `nullable` and `requried` are refused. Data
+  values (`const`, `enum`, `default`, `examples`) and property names are not read as keywords. Two
+  refusals go beyond the review's probes, as the same class: the earlier drafts' `definitions`,
+  `dependencies`, `$recursiveRef` and `$recursiveAnchor` (in no 2020-12 vocabulary), and a `$ref`
+  whose pointer enters a value, which would have Ajv compile it unchecked.
+- **JSON object members:** `ownProperties: true` on both factories.
+- **Reference resolution:** the review's reason is replaced by
+  `trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas`: `$dynamicRef`
+  and `$dynamicAnchor` are refused at every schema position.
+- **Red amendment needed** (`trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas`):
+  `test/schema.test.js`, the case `a call root keeps its dynamic reference and validates recursive
+  children`, compiles a schema with `$dynamicAnchor` and `$dynamicRef` and expects it to validate.
+  The ADR makes that schema invalid. The ADR's test (each keyword at the root, in a subschema and
+  in an unreferenced `$defs` entry) is not in the committed tests, and neither are cases for the
+  other two review points.
+- Evidence, in `<worktree>`:
+  - `npm test` with a temporary probe file (`test/zz-tmp-probe.test.js`, removed, never committed)
+    → 192 tests, 189 passed, 3 failed: the red case above and the two probes under **For the
+    retrospective**. The probes for the dialect refusals, both dynamic keywords at five positions,
+    data keys and references left intact, and own members on both factories passed;
+  - `npm test` without the probe file → 186 tests, 185 passed, 1 failed (the red case above);
+  - `npm run typecheck` → no error;
+  - `git status --short` after the commit → clean; no test file, `package.json`, lockfile or
+    `README.md` is in the commit.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
@@ -300,5 +338,14 @@ Reviewer (Codex, `gpt-6.2-sol`), 2026-12-05. Reviewed
   function that returns a promise, which a caller testing the result for truth would read as valid.
   `trunk:spec-001-dfd-llm-library-specification` § 5.4 does not mention it; no test was run on it.
   For review, and for the tasks that call `compileCallSchema`.
+- The `$async` item above was confirmed by the review and is handled in `refactor (round 2)`.
+- Found in `refactor (round 2)`, outside the review's points, with Ajv 8.20.0 and not fixed (no
+  option of Ajv is known to fix them; whether to raise a bug or an ADR is open):
+  - with `anyOf` branches and `unevaluatedProperties: false`, an extra member named `toString` is
+    accepted, even with `ownProperties`;
+  - a `properties` entry named `__proto__` is not applied: a number passes where the entry asks for
+    a string.
+- `trunk:spec-001-dfd-llm-library-specification` § 5.4 still lists `$dynamicRef`, and § 4.3 and
+  § 5.1 step 5 do not yet carry the amendment that adr-001 announces.
 - Notices N-012 and N-013 were closed as solved while the `needs` they name were unchanged (see
   `start (round 2, not pulled)`).
