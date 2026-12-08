@@ -455,6 +455,45 @@ and `release-conventions`. The task stays `in-review`.
   that writers are quiescent. Concurrent moves and fallback safety were reviewed from the code
   only.
 
+### review (round 4, approved cleanup cases)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-08. Reviewed `trunk:task-006-the-default-transport`
+at `807bbe3` against its Acceptance, `trunk:spec-001-dfd-llm-library-specification` § 6.2 and
+§ 7.1, and the cleanup cases in `trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0`.
+Reject and return for the tester's red round required by the decision, followed by green.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this review as ready with
+  `record` evidence pending. `git log -8 --format='%h %s%n%b' -- docs/memory/decision-log/dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0.md`
+  showed approval `526a4f0`, citing capture run `e541d8f5`.
+- In <worktree>, `npm test` exited 0 with 182 passed, 0 failed and 0 skipped. The suite exercised
+  non-zero exit, early stdin closure, timeout and process-group termination, a spawn error and
+  library silence. `npm run typecheck` and `git diff --check main...HEAD` each exited 0.
+- `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  showed the exact `@types/node` `22.20.7` pin in the manifest and lockfile, the development
+  dependency `undici-types` locked at `6.21.0`, and `types: ["node"]`. The suite checked the direct
+  dependency pins for Ajv, YAML, TypeScript and Node.js types. After the build,
+  `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta' types` matched nothing.
+- **Acceptance coverage (C1–C6).** `test/transport.test.js:27–39,51–73,84–144` checks ordinary
+  run directory removal and silence on existing transport paths. It lacks the full outcome and
+  artifact matrix, the link and changed-name cases, failure or stop while preserving the original
+  outcome, and the simulated absence of handles. `git log -8 --oneline -- test/transport.test.js test/fixtures/transport-agent.js test/fixtures/transport-silence.js`
+  shows only the original red and the silence amendment. Use the existing transport suite and
+  its fixtures for the tester's red round, exercising C6 by simulating unavailable handles.
+- **Filesystem containment (C4, C6).** `src/transport.js:198–251` applies mode changes and empties
+  an opened directory even if it has moved. The final removals still act on the current names.
+  The fallback recursively removes the current run path without verifying it still names the
+  created directory. `rg -n 'chmod\(|rmdir\(|rm\(.*recursive|O_NOFOLLOW|holdRunDirectory|removeRunDirectory|withRunDirectory' src test/transport.test.js test/fixtures/transport-agent.js test/fixtures/transport-silence.js`
+  located both teardown paths and the shared caller. Apply one containment rule throughout
+  traversal, permission changes and final removal, stopping where identity and containment
+  cannot be maintained. Keep ordinary cleanup in the fallback and allow the read-only residue
+  C6 permits. Update the helper's containment description with the fix.
+- **Outcome delivery (C5).** `src/transport.js:264–271` waits for teardown in `finally`, including
+  on a stop or failure. Keep the original result or error available without waiting for stopped
+  or failed cleanup, and keep teardown silent. The C4–C6 findings are from source inspection.
+
+Red amendment (trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0): test/transport.test.js, test/fixtures/transport-agent.js, test/fixtures/transport-silence.js
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
