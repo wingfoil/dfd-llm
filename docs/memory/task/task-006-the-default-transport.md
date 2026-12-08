@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -328,8 +328,41 @@ at `2348f7e` against its Acceptance and `trunk:spec-001-dfd-llm-library-specific
   write access to directories it owns within the run tree and retry removal without following
   symlinks, while preserving the original callback result or error.
 
+### refactor (round 2)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-08. Fixes the review's cleanup defect in the
+one teardown of run directories, commit `37c384b` on `trunk/task-006-the-default-transport`. Only
+`src/transport.js` changed.
+
+- When the recursive removal fails, every real directory of the run tree is given its owner's read,
+  write and search access (`u+rwx`), top down, and the removal is tried once more. This covers any
+  permission taken from a directory, not only the missing write access the review reproduced. Names
+  are read as bytes, so one that is not valid UTF-8 is covered. `lstat` decides what is a directory,
+  so a symbolic link is neither changed nor entered. A failure still never replaces the callback's
+  result or error.
+- Before the fix, in <worktree> at `2348f7e`, with a temporary `test/transport-probe.test.js`:
+  `npm test` → `tests 190`, `pass 182`, `fail 8` (the eight probe cases).
+- After it, with the same probe: `tests 190`, `pass 190`, `fail 0`, and `typecheck` printed no error.
+  The probe covered, each after a callback that returned and one that threw: a read-only root, a
+  read-only nested directory, mode `000` at three levels, a directory not searchable, one not
+  readable, two locked siblings, a name that is not UTF-8. Its last case held links to a read-only
+  directory and a file outside the tree, and then the run directory replaced by a link: the target
+  kept its mode `0500` and its file.
+- The probe was removed. Then `npm test > /dev/null 2>&1` → exit 0; piped through `grep`,
+  `tests 182`, `pass 182`, `fail 0`, `skipped 0`.
+- A search of `types/` for `reference|NodeJS|Buffer|node:|ImportMeta` matched nothing.
+- No permanent test of this path is committed: `.wingfoil/dna.yaml` gives the tests to the tester.
+
 ### For the retrospective
 
+- The removal of a locked run directory has no committed test (see refactor, round 2): a reject
+  sends the task back to `green`, with no `red` to write one.
+- The probe runs before the fix could not remove their own `dfd-llm-*` directories under the system's
+  temporary directory; some hold read-only directories and are still to be removed by hand (listing
+  that directory was refused to the run).
+- The unlock checks a path and then changes its mode, so a process still writing in the tree could put
+  a link there in between (read from the code, not run); such a process runs as the same user and can
+  change that mode itself.
 - A group member that holds no pipe, left behind by a child that exits before the timeout, is not
   terminated: the transport resolves without signalling the group (read from `src/transport.js`, not
   run).
