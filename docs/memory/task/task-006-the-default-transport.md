@@ -573,6 +573,30 @@ under `adr-bounds` because both causes recur after rejection.
   architectural options and the feasibility and cost questions. No package or source
   changes were made in this review.
 
+### refactor (round 5, blocked, red amendment asked)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Implements
+`trunk:adr-005-choose-the-run-directory-teardown-strategy`, commit on
+`trunk/task-006-the-default-transport`; only `src/transport.js` changed. It replaces the reasons of
+review round 5 (containment by check-then-change, and the outcome waiting for teardown).
+
+- Group (point 1): when the child ends by itself and a member of its group is left, `SIGKILL` goes to
+  the group before the transport resolves.
+- Delivery and observer (points 2, 3): `withRunDirectory(use, { onTeardown })` settles as soon as
+  `use` has ended and starts teardown after, unwaited; `onTeardown(done)` is called once, before it
+  settles, with a promise of `{ removed }`. Teardown never rejects.
+- Asynchronous calls (point 4): `chmod`, `unlink`, `rmdir` and `lstat` come from `node:fs/promises`;
+  no synchronous call is left in teardown.
+- Containment (point 5): the identity check is kept, now asynchronous; the helper's description says
+  so.
+- In <worktree>: `npm test` → `tests 207`, `pass 206`, `fail 1`. The failure is
+  `keeps library stdout and stderr empty across transport paths`: `test/fixtures/transport-silence.js`
+  (`checkFailedTeardown`, line 68) asserts `failed` is set as soon as `withRunDirectory` rejects, which
+  needs the outcome to wait for teardown I/O: it contradicts ADR point 3 and C5. With a temporary
+  50 ms wait before the outcome (removed), that test passed and six C5 tests failed.
+- Blocked: a red amendment of `test/fixtures/transport-silence.js` is asked (its check must await
+  `onTeardown`'s `done` before reading `failed`). The task is not submitted.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
