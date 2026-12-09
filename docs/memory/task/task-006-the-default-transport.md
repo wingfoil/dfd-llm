@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -722,6 +722,27 @@ and removal reporting.
   located the shared acquisition helper, its root and nested callers, the identity checks
   and the single status computation. The probe was removed. `git status --short --branch`
   in <worktree> showed only the task branch.
+
+### refactor (round 8)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Addresses review round 7; commit `8c79282`
+on `trunk/task-006-the-default-transport`, `src/transport.js` only.
+
+- Containment (C4, C6), for the whole class of acquisition-then-fallback: `hold` now reads the
+  identity from the opened handle and returns it even when the held path is unusable (the handle is
+  closed and recorded, the identity kept). Every fallback (the run directory's and each nested
+  entry's) checks the name against that identity through `nameIdentity`; on a mismatch the run
+  directory gets no identity (nothing in it is changed) and a nested entry is left. Where nothing
+  could be opened, the name's own identity is used, so ordinary cleanup continues.
+- Status (ADR point 3): `removed` is `true` when the removal succeeds, or, when it does not, when
+  the held run directory has no link left (`nlink` 0: deleted, by anyone). A moved directory keeps
+  its link, so it reports `false`; without a handle a missing name is not taken as removal. The
+  run directory's handle is now closed by `removeRunDirectory`, after the status is read.
+- In <worktree>: `npm test` → `tests 207`, `pass 207`, `fail 0`, with its closing `typecheck`. A
+  temporary test (not committed) in which the callback deleted the run directory (→ `removed` true)
+  and in which it moved it (→ `removed` false) passed (`npm run test -- <file>`, `fail 0`). The
+  mismatch path of the fallback is read from the code only, no test forces a handle that opens but
+  cannot be used.
 
 ### For the retrospective
 
