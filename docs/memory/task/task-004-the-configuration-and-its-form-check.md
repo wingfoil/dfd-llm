@@ -164,6 +164,20 @@ behavior. The other tests are red-first.
   schema files with `ENOENT`. The new behavior and the final typecheck await green.
 - `git diff --cached --check` in `<worktree>` exited 0 before the test commit.
 
+### green
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Commit `e847786` in `<worktree>` adds
+`schemas/config.schema.json`, `schemas/call.schema.json` and `src/config.js` (steps 1–10), and makes
+`checkConfig` in `src/index.js` delegate to it; no test was changed.
+
+- Steps 4–8 stop for a call file at its first failing step (form, `id-mismatch`, `schema-invalid`,
+  `default-error-invalid`, `example-invalid`), as the red cases require; steps 8 and 9 need a
+  configuration that matched its meta-schema, a `model-unknown` of step 3 does not stop them.
+- Beyond the meta-schemas: a repeated agent id or session id is a `form-invalid` at that `id` (§ 4.2
+  says each at most once; JSON Schema cannot compare by member).
+- Evidence: `npm test` in `<worktree>` exited 0: 403 tests pass, none fail or skipped, and the final
+  typecheck is clean (before this commit: 54 failing).
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
