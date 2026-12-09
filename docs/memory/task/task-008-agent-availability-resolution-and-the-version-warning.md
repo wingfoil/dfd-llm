@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-004-the-configuration-and-its-form-check, task-006-the-default-transport, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional â€” list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -133,6 +133,14 @@ fallback and `model-unknown` before any probe) and step 11 in `src/config.js` â€
 `checkConfig` passes `options.transport` through). `npm test` exited 0: 455 passing, 0 failing,
 type checks included. Commit `feat(agents): resolve agent availability and warn on version
 difference` on the task branch.
+
+### refactor
+
+Developer (Claude Sonnet 5.5). Reviewed `src/agents/index.js` and the step 11 change in
+`src/config.js` in <worktree>: structure, JSDoc and the no-fallback rules need no change. One
+cleanup: the `checkConfigForm` JSDoc still said steps 1 to 10; it now says 1 to 11 (commit
+`refactor(config): state steps 1 to 11 in the form check's JSDoc`). `npm test` exited 0, type
+checks included.
 
 ### For the retrospective
 
