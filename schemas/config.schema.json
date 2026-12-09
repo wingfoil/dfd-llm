@@ -21,15 +21,15 @@
         "required": ["id", "executable", "version", "models", "default-model"],
         "properties": {
           "id": { "enum": ["claude-code", "codex"] },
-          "executable": { "type": "string", "minLength": 1 },
+          "executable": { "$ref": "#/$defs/process-string" },
           "version": { "type": "string", "minLength": 1 },
           "models": {
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "items": { "type": "string", "minLength": 1 }
+            "items": { "$ref": "#/$defs/process-string" }
           },
-          "default-model": { "type": "string", "minLength": 1 }
+          "default-model": { "$ref": "#/$defs/process-string" }
         }
       }
     },
@@ -59,6 +59,12 @@
     }
   },
   "$defs": {
+    "process-string": {
+      "description": "A string that reaches a process invocation (an executable, a model name): a NUL byte makes the operating system refuse it.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000]*$"
+    },
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" }
   }
 }
