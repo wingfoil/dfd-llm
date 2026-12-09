@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:halt-trunk-errors -->
+### N-044 · 2026-12-09 · trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
+
+- **Status:** open
+- **Kind:** halt
+- **Opened:** 2026-12-09T19:29:42Z
+- **Line:** trunk
+- **Element:** trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
+- **Reason:** 3 errors in a row, the last: finalize: {"error":"phase 'governance-evolution.propose' completes from its evidence: created"}; fix the cause first (npx wingfoil agent list)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 ## Closed
 
 <!-- runner:closed -->
