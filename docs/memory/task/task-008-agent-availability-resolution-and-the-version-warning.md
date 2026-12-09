@@ -243,6 +243,33 @@ its Acceptance and `trunk:spec-001-dfd-llm-library-specification` §§ 3.5, 4.2,
   report `form-invalid` at `/agents/<i>/executable`, and cover that case before step 11.
   Keep the verified behavior for genuine I/O errors.
 
+### review (round 3)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Accepted
+`trunk:task-008-agent-availability-resolution-and-the-version-warning` at `12550b2` against its
+Acceptance and `trunk:spec-001-dfd-llm-library-specification` §§ 3.5, 4.2, 5.1, 6.2, 7.1 and 7.2.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` printed `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected review with record evidence
+  pending. Both commands exited 0.
+- In <worktree>, `npm test` exited 0 with 458 passing, zero failures and zero skips. The configuration
+  tests cover NUL bytes in the executable, model list and default model, with no version probe.
+  They also cover the matching, differing and null detected versions, missing and failing probes,
+  Codex gating and the step 1–3 prerequisite. The registry tests cover the probe profile,
+  memoisation, agent and model precedence and the no-fallback cases. `npm run typecheck` exited 0.
+- With temporary `test/task-008-review-probe.test.js`, `npm test` exited 0 with 463 passing, zero
+  failures and zero skips. The five added checks verified `form-invalid` at `/agents/0/executable`
+  with the default transport, suppression of an executable lookup failure, propagation of a
+  launch error and of directory preparation failure, I/O-free override validation, and reuse of
+  the step-11 probe for resolution. The temporary file was removed. No live agent ran.
+- `git diff --check main...HEAD` and
+  `git diff --exit-code main...HEAD -- package.json package-lock.json README.md` exited 0. The exact
+  dependency pins in `package.json` lines 33–41 match the root and resolved entries in
+  `package-lock.json` lines 11–19, 78–79, 442–443, 1653–1654, 1731–1732 and 1757–1758.
+  `git diff --exit-code 528ada1..HEAD -- test/agent-registry.test.js test/config.test.js test/config-schema-language.test.js test/fixtures/config-silence.js test/fixtures/version-transport.js`
+  exited 0. The new exports carry JSDoc at `src/agents/index.js` lines 68–76 and `src/config.js`
+  lines 59–69. The branch diff shows no secrets.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
