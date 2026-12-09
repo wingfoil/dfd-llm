@@ -889,6 +889,49 @@ untouched.
 - The task's Design and the specification's amendment by the ADRs are the approver's `memory amend`
   (`docs/pack-deviations.md`); not done here.
 
+### review (round 10)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Accepted the changes at `b77ae6d`
+for `trunk:task-006-the-default-transport` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` § 6.2 and § 7.1,
+`trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0`, and the accepted
+`trunk:adr-005-choose-the-run-directory-teardown-strategy` and
+`trunk:adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this review
+  as ready with record evidence pending.
+- In <worktree>, `npm test` exited 0 with 217 passed, 0 failed and 0 skipped.
+  The suite exercised spawn rejection, nonzero exit, timeout, group termination after
+  timeout and clean exit, teardown failure, and library silence. It also covered both
+  permission-metadata failures and nested handle acquisition after a failed root open.
+  `npm run typecheck` and `git diff --check main...HEAD` each exited 0.
+- `git show --format=medium b77ae6d -- src/transport.js` locates both fallback fixes.
+  The walk continues if the mode read fails, and each directory makes its own acquisition
+  attempt. `nl -ba src/transport.js` shows the shared identity checks at lines 216–235
+  and 264–281, and the termination and asynchronous teardown paths at lines 112–142
+  and 397–453. `git show --format=medium -s cf2bd60` identifies the tester's committed
+  amendment for the fallback cases.
+- With temporary `test/transport-review-round10.test.js`, `npm test` exited 0 with
+  219 passed, 0 failed and 0 skipped. The probes confirmed permission repair on a
+  read-only nested directory when the root open reported `EMFILE`, and that teardown
+  waits for a nested handle to close after its identity read fails while the callback
+  result is already available. `npm run test -- test/transport-review-round10.test.js`
+  ran the same 219 tests successfully but exited 1 because it passed the filename to
+  TypeScript alongside `-p` (`TS5042`). The probe was removed.
+  `git status --short --branch` showed only the task branch.
+- `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  and `rg -n '"(ajv|yaml|typescript|wingfoil|@types/node)"' package.json package-lock.json`
+  show matching exact direct pins. The new development pin is `@types/node` `22.20.7`,
+  with `undici-types` locked at `6.21.0` and `types: ["node"]` enabled.
+  `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory' types` found no
+  matches after the declaration build. The green entry above records the dependency
+  audit. This review used local fixtures.
+- The task's Acceptance and Design above and the specification's § 6.2 and § 7.1
+  still use wording that predates the accepted ADRs. `git log -8 --oneline -- docs/memory/tech-spec/spec-001-dfd-llm-library-specification.md`
+  shows `3b9635b` as the latest specification amendment. The ADR-directed
+  `memory amend` updates remain with the approver (`docs/pack-deviations.md:76–80`).
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
