@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-003-the-two-stage-answer-check, task-004-the-configuration-and-its-form-check, task-005-the-prompt, task-006-the-default-transport, task-007-the-claude-code-adapter, task-008-agent-availability-resolution-and-the-version-warning, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -289,6 +289,21 @@ and `trunk:adr-005-choose-the-run-directory-teardown-strategy`.
   independently available diagnostic before returning the sorted issues.
 - The temporary probe was removed. `git status --short --branch` listed only the task branch.
   Live CLI behavior was not verified.
+
+### refactor (round 4)
+
+Developer (Claude Sonnet), 2026-12-09. <worktree> commit `bde02e1` answers the round 3 review's
+point in `src/run.js`, for the whole class of input parts that cannot be captured.
+
+- **Independent diagnostics.** The override is checked synchronously, before the first `await`,
+  into its validated string choices (immutable, so they cannot change while the call is pending);
+  a function, symbol or non-object override, or a function at an extra member, costs only its own
+  issue at its own escaped path. `state` and `parameters` are each captured by their own
+  `structuredClone`: one that cannot be cloned gives a `form-invalid` issue at `/state` or
+  `/parameters`, and the other is still validated against its schema. All issues are collected,
+  then sorted and returned together. Validation and prompt construction read the same captures,
+  so the mutation fix stays.
+- `npm test` in <worktree>: exit 0, 496 tests pass, 0 fail, `typecheck` clean. `test/` untouched.
 
 ### For the retrospective
 
