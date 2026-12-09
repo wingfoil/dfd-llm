@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-governance-evolution-1-4-plan-governance-evolution.approve@decision-log:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy -->
+### N-039 · 2026-12-09 · trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-09T17:52:04Z
+- **Line:** trunk
+- **Element:** trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
+- **Reason:** governance-evolution.approve@decision-log:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy waits for the approver
+- **Ready:** yes
+- **Head:** 23663324
+- **Evidence:** no run recorded on this element
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-039 --reason 'Approved governance-evolution.approve@decision-log:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy at 23663324: no run recorded on this element'`
+
 ## Closed
 
 <!-- runner:closed -->
