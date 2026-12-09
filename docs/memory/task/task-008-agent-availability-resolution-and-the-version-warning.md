@@ -123,6 +123,17 @@ Tester (Codex, `gpt-6.2-sol`), 2026-12-09. Commit `528ada1` on
   Its test bodies and the final typecheck await green.
 - In <worktree>, `git diff --cached --check` exited 0 before the test commit.
 
+### green
+
+Developer (Claude Sonnet 5.5). In <worktree>, added `src/agents/index.js`
+(`createAgentRegistry`: one memoised probe per agent, `<executable> --version` through the transport
+in a new run directory with 10 s timeout, Codex unavailable with no probe, § 7.2 `resolve` with no
+fallback and `model-unknown` before any probe) and step 11 in `src/config.js` › `checkConfigForm`
+(warning `agent-version-differs` at `/agents/<i>/version`, only when steps 1–3 gave no issue;
+`checkConfig` passes `options.transport` through). `npm test` exited 0: 455 passing, 0 failing,
+type checks included. Commit `feat(agents): resolve agent availability and warn on version
+difference` on the task branch.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
