@@ -45,7 +45,7 @@ function issueOf(file, path, code, message) {
 }
 
 /**
- * Runs the form check, steps 1 to 10.
+ * Runs the form check, steps 1 to 11.
  *
  * @param {string} configDir The configuration directory.
  * @param {object} [options] The check's options.
