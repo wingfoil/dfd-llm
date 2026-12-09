@@ -76,6 +76,19 @@ Reading the configuration directory, the two meta-schemas and `checkConfig` step
 - `calls/notes.txt` and `calls/sub/x.yaml` → ignored;
 - a call file with `\r\n` line ends → read as `\n`, no issue;
 - several defects in several files → all reported, sorted by file, path, code.
+- each call-schema refusal of item 1 of
+  `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage` → one
+  `schema-invalid`, severity `error`, on `calls/<id>.yaml` at the schema root that holds it, the
+  cases rotating through `/input/state`, `/input/parameters`, `/result/schema`, `/result/state` and
+  `/error/schema`: `$dynamicRef`; `$dynamicAnchor`; `unevaluatedProperties` in an unreferenced
+  `$defs` entry; a member `__proto__` in `properties`; a pointer `$ref` to a missing definition; an
+  `$id` below the root; a root `$id` of `toString`; a URI before the reference's `#`; a `$ref` with
+  `%2F`; an unreferenced member `$id` in `$defs`; the in-place cycles `{"$ref":"#"}` and
+  `{"anyOf":[S,{"$ref":"#"}]}`; a named `$anchor`;
+- recursion through `{"$ref":"#"}` beneath `items`, a chain through `$defs`, and independent roots
+  with the same `$id` and local pointer references → `[]` each;
+- two refusals in different roots of one call file → both issues, sorted as § 5.2, and no
+  `default-error-invalid` or `example-invalid` for that file.
 
 ## Design
 
