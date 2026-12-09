@@ -13,20 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:blocked-trunk-task-004-the-configuration-and-its-form-check/review/7 -->
 ### N-037 · 2026-12-09 · trunk:task-004-the-configuration-and-its-form-check
 
-- **Status:** open
+- **Status:** closed 2026-12-09T13:30:45Z — The approver amended the Cases of trunk:task-004-the-configuration-and-its-form-check with the public checks of trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage item 1
 - **Kind:** blocked
 - **Opened:** 2026-12-09T13:14:40Z
 - **Line:** trunk
 - **Element:** trunk:task-004-the-configuration-and-its-form-check
 - **Reason:** blocked (run task-004-the-configuration-and-its-form-check/review/7): the approver must record the task Cases required by trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-037 --how "<what solved it>"`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-007-establish-the-public-configuration-schema-acceptance-coverage -->
 ### N-036 · 2026-12-09 · trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage
