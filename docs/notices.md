@@ -13,10 +13,14 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-decision-log.approve@decision-log:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases -->
 ### N-043 · 2026-12-09 · trunk:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases
 
-- **Status:** open
+- **Status:** closed 2026-12-09T19:27:06Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-09T19:22:36Z
 - **Line:** trunk
@@ -26,10 +30,6 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Head:** f7d8b6f1
 - **Evidence:** no run recorded on this element
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-043 --reason 'Approved origin-decision-log.approve@decision-log:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases at f7d8b6f1: no run recorded on this element'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-009-one-call-input-override-run-and-outcome -->
 ### N-042 · 2026-12-09 · trunk:task-009-one-call-input-override-run-and-outcome
