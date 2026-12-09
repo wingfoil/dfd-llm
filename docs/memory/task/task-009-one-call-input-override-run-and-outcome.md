@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-003-the-two-stage-answer-check, task-004-the-configuration-and-its-form-check, task-005-the-prompt, task-006-the-default-transport, task-007-the-claude-code-adapter, task-008-agent-availability-resolution-and-the-version-warning, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -142,6 +142,16 @@ answer check, the outcome and `meta`; JSDoc on every export and on `Outcome` and
   runner's own (for example, count only the chunks that are not the runner's serialized events, or
   assert on the `console` methods and on writes made during the call by filtering). The typecheck
   step is unreached while `npm test` fails.
+
+### refactor
+
+Developer (Claude Sonnet), 2026-12-09. <worktree> commit `200a799` flattens the nested type
+conditions of `overrideIssues` in `src/run.js` into one `every` check and an early return; the
+behaviour is unchanged. The green blocker was already resolved by the tester's commit `641b5e7`
+(silence checks isolated in a separate process).
+
+- `npm test` in <worktree>: exit 0, 496 tests, 496 pass, 0 fail, `typecheck` clean.
+- `test/` untouched by this step.
 
 ### For the retrospective
 
