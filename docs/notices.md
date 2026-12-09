@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/1 -->
+### N-040 · 2026-12-09 · trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-09T18:02:11Z
+- **Line:** trunk
+- **Element:** trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
+- **Reason:** decision (run dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/1): was the reject reason on trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy (a push command for wingfoil-benchmark-trunk) pasted by mistake, and which point of the proposal should change?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-040 --reason "<ruling>" [--reject]`
+
 ## Closed
 
 <!-- runner:closed -->
