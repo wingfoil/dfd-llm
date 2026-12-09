@@ -52,10 +52,24 @@ function issueOf(file, path, code, message) {
  * @param {import('./transport.js').Transport} [options.transport] The transport the version probe runs through.
  * @returns {Promise<Issue[]>} The issues, sorted; `[]` when the form is valid.
  */
-export async function checkConfigForm(configDir, { transport } = {}) {
+export async function checkConfigForm(configDir, options = {}) {
+  return (await inspectConfig(configDir, options)).issues;
+}
+
+/**
+ * Runs the form check and keeps the registry of agents it probed, so that the holder's later
+ * availability and resolution requests reuse those probes (§ 7.2).
+ *
+ * @param {string} configDir The configuration directory.
+ * @param {object} [options] The check's options.
+ * @param {import('./transport.js').Transport} [options.transport] The transport the version probe runs through.
+ * @returns {Promise<{ issues: Issue[], registry?: import('./agents/index.js').AgentRegistry }>} The
+ *   issues, sorted, and the registry; none when step 11 did not run.
+ */
+export async function inspectConfig(configDir, { transport } = {}) {
   const text = await readText(join(configDir, configFile));
   if (text === undefined) {
-    return [issueOf(configFile, '', 'config-missing', `expected ${configFile} in the configuration directory`)];
+    return { issues: [issueOf(configFile, '', 'config-missing', `expected ${configFile} in the configuration directory`)] };
   }
 
   const validators = createStrictValidator();
@@ -84,22 +98,24 @@ export async function checkConfigForm(configDir, { transport } = {}) {
   if (names.length === 0) {
     issues.push(issueOf(configFile, '', 'no-calls', `expected at least one ${callsDirectory}/*${yamlSuffix} file`));
   }
-  if (stepsPassed) await checkAgentVersions(configState, transport, issues);
-  return sortIssues(issues);
+  /** @type {import('./agents/index.js').AgentRegistry | undefined} */
+  let registry;
+  if (stepsPassed) {
+    registry = createAgentRegistry({ config: { agents: configState.agents }, transport });
+    await checkAgentVersions(configState.agents, registry, issues);
+  }
+  return { issues: sortIssues(issues), registry };
 }
 
 /**
  * Step 11: a Claude Code found whose detected version differs from the configured one is a warning.
  * An agent not found, or whose probe fails, gives no issue. No token is spent.
  *
- * @param {Json} config The form-valid configuration.
- * @param {import('./transport.js').Transport | undefined} transport The transport of the probe.
+ * @param {Json[]} agents The agents of the form-valid configuration.
+ * @param {import('./agents/index.js').AgentRegistry} registry The registry that probes them.
  * @param {Issue[]} issues Receives `agent-version-differs`.
  */
-async function checkAgentVersions(config, transport, issues) {
-  /** @type {Json[]} */
-  const agents = config.agents;
-  const registry = createAgentRegistry({ config: { agents }, transport });
+async function checkAgentVersions(agents, registry, issues) {
   for (const [index, agent] of agents.entries()) {
     // eslint-disable-next-line no-await-in-loop -- one probe at a time keeps the order.
     const { available, detectedVersion } = await registry.probe(agent);

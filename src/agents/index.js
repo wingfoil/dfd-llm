@@ -39,8 +39,30 @@ import { defaultTransport, withRunDirectory } from '../transport.js';
  * @property {string} [model] The model.
  */
 
+/**
+ * What the static check of a call's agent and model found.
+ *
+ * @typedef {object} Validation
+ * @property {string} [code] `agent-unknown` or `model-unknown` when the call is invalid.
+ * @property {AgentEntry} [agent] The agent the call names, or the first, when it names a model only.
+ * @property {string} [model] The model it names, or the agent's default.
+ */
+
+/**
+ * The holder of the availability of the configured agents.
+ *
+ * @typedef {object} AgentRegistry
+ * @property {(agent: AgentEntry) => Promise<Availability>} probe Probes an agent, once per registry.
+ * @property {(request?: { options?: Choice, override?: Choice }) => Validation} validate Checks the
+ *   names of a call with no I/O.
+ * @property {(request?: { options?: Choice, override?: Choice }) => Promise<Resolution>} resolve
+ *   Resolves a call's agent and model.
+ */
+
 const probeTimeoutMs = 10_000;
 const versionPattern = /\d+\.\d+\.\d+/;
+/** The error codes of an executable that is not there. */
+const notFoundCodes = new Set(['ENOENT', 'ENOTDIR']);
 
 /**
  * Creates the holder of the availability of the configured agents. Each agent is probed once, on
@@ -49,14 +71,15 @@ const versionPattern = /\d+\.\d+\.\d+/;
  * @param {object} holder What the registry works for.
  * @param {{ agents: AgentEntry[] }} holder.config The configuration.
  * @param {Transport} [holder.transport] The transport the probe runs through.
- * @returns {{ probe: (agent: AgentEntry) => Promise<Availability>, resolve: (request?: { options?: Choice, override?: Choice }) => Promise<Resolution> }} The registry.
+ * @returns {AgentRegistry} The registry.
  */
 export function createAgentRegistry({ config, transport = defaultTransport }) {
   /** @type {Map<string, Promise<Availability>>} */
   const probes = new Map();
 
   /**
-   * Runs `<executable> --version` in a new empty temporary directory.
+   * Runs `<executable> --version` in a new empty temporary directory. Only a failure to find the
+   * executable is `not-found`; any other rejection, the directory's preparation included, is kept.
    *
    * @param {AgentEntry} agent The agent.
    * @returns {Promise<Availability>} What it found.
@@ -64,18 +87,22 @@ export function createAgentRegistry({ config, transport = defaultTransport }) {
   async function run(agent) {
     // Codex is unavailable in 0.1.0, with no probe.
     if (agent.id !== 'claude-code') return { available: false, detectedVersion: null, reason: 'not-found' };
-    try {
-      const result = await withRunDirectory((cwd) => transport({
-        agent: agent.id, executable: agent.executable, args: ['--version'], stdin: '', cwd, timeoutMs: probeTimeoutMs,
-      }));
-      if (result.timedOut || result.exitCode !== 0) {
-        return { available: false, detectedVersion: null, reason: 'no-version' };
+    const result = await withRunDirectory(async (cwd) => {
+      try {
+        return await transport({
+          agent: agent.id, executable: agent.executable, args: ['--version'], stdin: '', cwd, timeoutMs: probeTimeoutMs,
+        });
+      } catch (error) {
+        // The transport rejects when the process cannot be started.
+        if (notFoundCodes.has(/** @type {NodeJS.ErrnoException} */ (error).code ?? '')) return undefined;
+        throw error;
       }
-      return { available: true, detectedVersion: versionPattern.exec(result.stdout)?.[0] ?? null };
-    } catch {
-      // The transport rejects only when the process cannot be started.
-      return { available: false, detectedVersion: null, reason: 'not-found' };
+    });
+    if (result === undefined) return { available: false, detectedVersion: null, reason: 'not-found' };
+    if (result.timedOut || result.exitCode !== 0) {
+      return { available: false, detectedVersion: null, reason: 'no-version' };
     }
+    return { available: true, detectedVersion: versionPattern.exec(result.stdout)?.[0] ?? null };
   }
 
   /**
@@ -117,38 +144,44 @@ export function createAgentRegistry({ config, transport = defaultTransport }) {
   }
 
   /**
+   * Checks the agent and model a call names by the static rules of § 7.2, with no probe and no I/O.
+   * Without a named agent or model, the agent is not known until the probes have run.
+   *
+   * @param {{ options?: Choice, override?: Choice }} [request] The call's options and override.
+   * @returns {Validation} The code that makes the call invalid; else the agent and model it names,
+   *   none when it names neither.
+   */
+  function validate({ options = {}, override = {} } = {}) {
+    const namedAgent = override.agent ?? options.agent;
+    const named = namedAgent !== undefined || override.model !== undefined || options.model !== undefined;
+    if (!named) return {};
+    const entry = namedAgent === undefined ? config.agents[0] : config.agents.find(({ id }) => id === namedAgent);
+    if (entry === undefined) return { code: 'agent-unknown' };
+    const model = modelOf(entry, options, override);
+    return model === undefined ? { code: 'model-unknown' } : { agent: entry, model };
+  }
+
+  /**
    * Resolves the agent and model of a call by the static rules of § 7.2; a named agent, or the agent
    * of a named model, is never replaced.
    *
    * @param {{ options?: Choice, override?: Choice }} [request] The call's options and override.
    * @returns {Promise<Resolution>} The resolution.
    */
-  async function resolve({ options = {}, override = {} } = {}) {
-    const { agents } = config;
-    const namedAgent = override.agent ?? options.agent;
-    const named = namedAgent !== undefined || override.model !== undefined || options.model !== undefined;
-
-    /** @type {AgentEntry | undefined} */
-    let entry;
-    if (namedAgent !== undefined) {
-      entry = agents.find(({ id }) => id === namedAgent);
-      if (entry === undefined) return { code: 'agent-unknown' };
-    } else if (named) {
-      [entry] = agents;
+  async function resolve(request = {}) {
+    const checked = validate(request);
+    if (checked.code !== undefined) return { code: checked.code };
+    if (checked.agent !== undefined && checked.model !== undefined) {
+      return resolved(checked.agent, checked.model, await probe(checked.agent));
     }
-
-    if (entry === undefined) {
-      for (const agent of agents) {
-        // eslint-disable-next-line no-await-in-loop -- the first available agent wins, in order.
-        const found = await probe(agent);
-        if (found.available) return resolved(agent, agent['default-model'], found);
-      }
-      [entry] = agents;
+    for (const agent of config.agents) {
+      // eslint-disable-next-line no-await-in-loop -- the first available agent wins, in order.
+      const found = await probe(agent);
+      if (found.available) return resolved(agent, agent['default-model'], found);
     }
-    const model = modelOf(entry, options, override);
-    if (model === undefined) return { code: 'model-unknown' };
-    return resolved(entry, model, await probe(entry));
+    const [first] = config.agents;
+    return resolved(first, first['default-model'], await probe(first));
   }
 
-  return { probe, resolve };
+  return { probe, validate, resolve };
 }
