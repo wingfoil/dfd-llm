@@ -13,10 +13,14 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback -->
 ### N-033 · 2026-12-09 · trunk:adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback
 
-- **Status:** open
+- **Status:** closed 2026-12-09T09:47:02Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-09T08:48:42Z
 - **Line:** trunk
@@ -26,10 +30,6 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Head:** 3758594c
 - **Evidence:** run adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback/capture/1 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-033 --reason 'Approved origin-adr.approve@adr:adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback at 3758594c: run adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback/capture/1 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-006-the-default-transport -->
 ### N-032 · 2026-12-09 · trunk:task-006-the-default-transport
