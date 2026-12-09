@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-004-the-configuration-and-its-form-check, task-006-the-default-transport, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -157,6 +157,18 @@ Developer (Claude Sonnet 5.5), after the review park. In <worktree>, commit
   steps 1 to 3 pass, runs step 11 through it and returns `{ issues, registry }`; `checkConfigForm`
   and the public `checkConfig` still return the issues only.
 - In <worktree>, `npm test` exited 0: 455 passing, 0 failing, type checks included. No test file
+  was changed.
+
+Developer (Claude Sonnet 5.5), after the second review park (executable with a NUL byte). In
+<worktree>:
+
+- **Process strings (whole class).** `schemas/config.schema.json` has `$defs/process-string`
+  (non-empty, no NUL byte), used by `executable`, each `models` item and `default-model`: every
+  configured string that reaches a process invocation. A NUL byte is now `form-invalid` at its
+  pointer (for example `/agents/0/executable`) in steps 2 and 3, step 11 does not run, and no
+  process starts. Genuine I/O errors from the probe are unchanged.
+- New test file `test/config-process-strings.test.js` (executable, a model, the default model; no
+  invocation). `npm test` exited 0: 458 passing, 0 failing, type checks included. No red test file
   was changed.
 
 ### review
