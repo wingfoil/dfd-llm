@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-003-the-two-stage-answer-check, task-004-the-configuration-and-its-form-check, task-005-the-prompt, task-006-the-default-transport, task-007-the-claude-code-adapter, task-008-agent-availability-resolution-and-the-version-warning, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -242,6 +242,19 @@ and `trunk:adr-005-choose-the-run-directory-teardown-strategy`.
   the asynchronous boundary, then validate and build the prompt from the same captured values.
 - The temporary probe was removed. `git status --short --branch` showed a clean task worktree.
   Live CLI behavior was not verified.
+
+### refactor (round 3)
+
+Developer (Claude Sonnet), 2026-12-09. <worktree> commit `d259edc` answers the round 2 review's
+point in `src/run.js`, for the whole class of caller objects changing while a call is pending.
+
+- **Input capture.** `runCall` takes a `structuredClone` of `state`, `parameters` and `override`
+  before its first asynchronous step. Override check, input validation and prompt construction
+  all read those same captured values, so a later change by the caller (fresh or cached
+  availability alike) cannot reach the transport. Data that cannot be cloned (functions, symbols)
+  gives `input-invalid` with a `form-invalid` issue at the root, with the default error.
+- `npm test` in <worktree>: exit 0, 496 tests pass, 0 fail, `typecheck` clean. `test/` untouched;
+  a case for the mutation during the pending call is left to review, as the review's probe covers it.
 
 ### For the retrospective
 
