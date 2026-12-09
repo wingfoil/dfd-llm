@@ -256,6 +256,40 @@ point in `src/run.js`, for the whole class of caller objects changing while a ca
 - `npm test` in <worktree>: exit 0, 496 tests pass, 0 fail, `typecheck` clean. `test/` untouched;
   a case for the mutation during the pending call is left to review, as the review's probe covers it.
 
+### review (round 3)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed `d259edc` for
+`trunk:task-009-one-call-input-override-run-and-outcome` against its Acceptance and Cases,
+`trunk:spec-001-dfd-llm-library-specification` §§ 3.2, 3.4, 5.2, 6.1–6.4 and 7.2–7.3,
+and `trunk:adr-005-choose-the-run-directory-teardown-strategy`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` exited 0 and reported `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0 and listed this review
+  with `record` evidence pending.
+- In <worktree>, `npm test` exited 0 with 496 passing tests and zero failures or skips.
+  `npm run typecheck` exited 0. `git diff --stat main...HEAD` listed only `src/run.js` and
+  `test/run.test.js`. `git diff --check main...HEAD` and
+  `git diff --exit-code main...HEAD -- package.json package-lock.json src/index.js test/fixtures/claude-code`
+  both exited 0. Python assertions comparing the manifest against the lockfile root and resolved
+  entries exited 0 for all five exact direct dependency versions.
+- With temporary `test/task-009-review-probe.test.js`, `npm test` exited 1 with 499 passing,
+  three failing and zero skipped. Both mutation probes passed. With fresh and cached availability,
+  the transport received the original numeric inputs and the original override model and returned
+  `ok` in one attempt with recorded usage. The control with cloneable invalid override members
+  also produced all five expected issues in order. The probes used Claude Code 2.1.334 recordings
+  and derived inputs.
+- **Validation diagnostics lost during input capture.** The shared clone and early return at
+  `src/run.js:199–218` turn any clone failure into a single root issue. A function override lost
+  `/parameters/value` and `/state/value`. A symbol at `model` also lost `/model` and the independent
+  `agent-unknown` at `/agent`. A function at an extra member lost its escaped path `/x~1y~0z`.
+  All three probes returned the default error with null agent and model, zero attempts and no
+  transport invocation. Sections 3.2 and 6.2 require one issue per defect at its own path.
+  Check the override synchronously into its validated string choices. Capture state and parameters
+  independently, use each capture for validation and prompt construction, and collect every
+  independently available diagnostic before returning the sorted issues.
+- The temporary probe was removed. `git status --short --branch` listed only the task branch.
+  Live CLI behavior was not verified.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
