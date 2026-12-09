@@ -744,6 +744,52 @@ on `trunk/task-006-the-default-transport`, `src/transport.js` only.
   mismatch path of the fallback is read from the code only, no test forces a handle that opens but
   cannot be used.
 
+### review (round 8)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
+`trunk:task-006-the-default-transport` at `8c79282` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` § 6.2 and § 7.1,
+`trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0`, and the
+accepted `trunk:adr-005-choose-the-run-directory-teardown-strategy`. Reject
+for filesystem containment and teardown status. Raised
+`trunk:adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback`
+under `adr-bounds` because both findings recur after round 7.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`
+  and `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed
+  this review as ready with record evidence pending. The `memory search teardown`
+  and `memory search containment` commands through `npx --no-install wingfoil`
+  found the accepted ADR, ready decision-log and this task. `git show --format=fuller -s 1465eab`
+  shows both reasons from round 7.
+- In <worktree>, `npm test` exited 0 with 207 passed, 0 failed and 0 skipped,
+  exercising spawn errors, nonzero exits, timeouts, process-group termination,
+  ordinary cleanup without handles, and teardown stops and failures.
+  `npm run typecheck` and `git diff --check main...HEAD` also exited 0.
+  `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  shows `@types/node` pinned at `22.20.7` for development in the manifest and
+  lockfile, `types: ["node"]`, and the transitive `undici-types` version locked
+  at `6.21.0`. `rg -n '"(ajv|yaml|typescript|wingfoil|@types/node)"' package.json package-lock.json`
+  shows that the direct pins match the lockfile root. After the build,
+  `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory' types` found no matches.
+- **Filesystem containment (C4 and C6, ADR point 5).**
+  `src/transport.js:212–227,294–308,344–371` treats an opened handle whose
+  identity read fails as an unavailable handle. Both callers can then adopt the
+  current name without verifying the previously opened identity. When the known
+  identity is available but the name now refers to a non-directory, the nested
+  fallback also skips the comparison before unlinking. Carry acquisition state
+  and any verified identity through fallback. Check every replacement before
+  mutation, preserve ordinary cleanup when identity can be established without
+  a handle, and leave an entry when its identity cannot be verified.
+- **Teardown status (ADR point 3).** `src/transport.js:212–227,294–308,400–418`
+  can acquire a root handle with working metadata, then release it when the
+  descriptor path is unavailable. The observer has no handle from which to
+  confirm removal if the callback already removed the directory. Separate the
+  handle's usefulness for status from its usefulness for traversal.
+- Both findings are from source inspection. `git show --format=fuller 8c79282 -- src/transport.js`
+  and `rg -n 'hold\(|nameIdentity\(|\.stat\(|\.verify\(|\.change\(|unlink\(|rmdir\(|isDeleted\(' src/transport.js`
+  locate the shared acquisition helper, its two callers and the status check.
+  The ADR draft and origin are committed at `6d7556b`.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
