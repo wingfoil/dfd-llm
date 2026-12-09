@@ -20,15 +20,29 @@ function invocation(cwd, mode, { args = [], ...overrides } = {}) {
   };
 }
 
+async function runAndWaitForTeardown(use) {
+  let teardown;
+  try {
+    return await withRunDirectory(use, {
+      onTeardown(done) {
+        teardown = done;
+      },
+    });
+  } finally {
+    // Keep teardown within its fixture case, including any filesystem mocks.
+    await teardown;
+  }
+}
+
 function run(mode, { transport = defaultTransport, ...options } = {}) {
-  return withRunDirectory((cwd) => transport(invocation(cwd, mode, options)));
+  return runAndWaitForTeardown((cwd) => transport(invocation(cwd, mode, options)));
 }
 
 async function checkStoppedTeardown() {
   const expected = { output: 'original result' };
   let moved;
   try {
-    const result = await withRunDirectory(async (cwd) => {
+    const result = await runAndWaitForTeardown(async (cwd) => {
       moved = `${cwd}-moved`;
       await fs.rename(cwd, moved);
       return expected;
@@ -53,7 +67,7 @@ async function checkFailedTeardown(withoutHandles) {
       };
       syncBuiltinESMExports();
     }
-    await assert.rejects(withRunDirectory(async (cwd) => {
+    await assert.rejects(runAndWaitForTeardown(async (cwd) => {
       directory = cwd;
       await fs.writeFile(join(cwd, 'output.txt'), 'run output');
       for (const name of methods) {
@@ -83,7 +97,7 @@ try {
   const transport = createTransport({ killGraceMs: 250 });
   await run('ignore-term', { timeoutMs, transport });
   await run('parent', { timeoutMs });
-  await assert.rejects(withRunDirectory((cwd) => defaultTransport(invocation(cwd, 'echo', {
+  await assert.rejects(runAndWaitForTeardown((cwd) => defaultTransport(invocation(cwd, 'echo', {
     executable: join(cwd, 'missing-executable'),
   }))), { code: 'ENOENT' });
   if (process.platform === 'linux') {
