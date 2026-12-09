@@ -13,20 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:halt-trunk-rejected-task-009-one-call-input-override-run-and-outcome -->
 ### N-042 · 2026-12-09 · trunk:task-009-one-call-input-override-run-and-outcome
 
-- **Status:** open
+- **Status:** closed 2026-12-09T19:14:28Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2026-12-09T19:09:28Z
 - **Line:** trunk
 - **Element:** trunk:task-009-one-call-input-override-run-and-outcome
 - **Reason:** trunk:task-009-one-call-input-override-run-and-outcome rejected 2 times in review: rule it first (npx wingfoil memory history task-009-one-call-input-override-run-and-outcome)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:decision-trunk-dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/1 -->
 ### N-040 · 2026-12-09 · trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
