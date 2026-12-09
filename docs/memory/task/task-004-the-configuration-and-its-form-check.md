@@ -139,6 +139,31 @@ check execution-notes refuses red, green, refactor or review without a non-empty
   before this one.
 - Move: `npx --no-install wingfoil memory submit task-004-the-configuration-and-its-form-check`.
 
+### red
+
+Tester (Codex, `gpt-6.2-sol`), 2026-12-09. Commit `45620bc` adds 52 `checkConfig` cases and four
+meta-schema tests for `trunk:task-004-the-configuration-and-its-form-check`. The cases follow its
+Acceptance and Design, `trunk:spec-001-dfd-llm-library-specification` § 2.1, § 3.5, § 3.8, § 4,
+§ 5.1–5.4 and § 6.3, and the named-anchor rule of
+`trunk:adr-004-close-the-reference-language-of-call-schemas`. A child process captures both output
+streams as bytes across the configurations. The two exported-path tests characterize existing
+behavior. The other tests are red-first.
+
+- The example input cases use `/examples/0/input/state/total` and
+  `/examples/0/input/parameters/value`. Each pointer starts at the example's `input` as specified
+  in § 5.1 step 7 and includes the member whose instance failed. Missing required members and
+  extra keys use the containing object's instance pointer under § 5.4.
+- In `<trunk checkout>`, `npx --no-install wingfoil --version` returned `0.3.2` and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected this red step with
+  `record` evidence pending. Both commands exited 0.
+- Before adding the tests, `npm test` in `<worktree>` exited 0 with 347 passing tests and a
+  successful final typecheck.
+- With the new tests, `npm test` in `<worktree>` built declarations and exited 1 with 349 passing
+  tests, 54 failing, and none skipped. Both exported-path tests passed. The 52 configuration
+  tests reached the `checkConfig` stub and both strict-compilation tests failed at the missing
+  schema files with `ENOENT`. The new behavior and the final typecheck await green.
+- `git diff --cached --check` in `<worktree>` exited 0 before the test commit.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
