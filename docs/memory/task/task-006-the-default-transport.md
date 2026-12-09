@@ -869,6 +869,26 @@ Reject for directory-handle fallback and missing acceptance coverage.
 
 Red amendment (trunk:adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback): test/transport.test.js
 
+### refactor (round 10)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Addresses review round 9; commit `b77ae6d`
+on `trunk/task-006-the-default-transport`, `src/transport.js` only. Red's amendment `cf2bd60` is
+untouched.
+
+- Per-directory handle availability (C2, C6, ADR 2 and 5): `removeEntry` tries to hold every nested
+  directory on Linux whatever the parent's state, so a root whose open failed no longer disables its
+  descendants; a failed hold still goes on by name against the identity read first.
+- Permission metadata: `emptyDirectory` reads the held directory's mode and, where that read fails,
+  makes no permission change and goes on to list and remove the entries, so ordinary artifacts are
+  removed. A permission change still happens only through a handle verified in `hold`.
+- In <worktree> at `cf2bd60`, before: `npm test` → `tests 217`, `pass 214`, `fail 3` (the root and
+  nested "cannot read permission metadata" cases, and "attempts to hold a nested directory when the
+  root open fails"). After: `npm test` → `tests 217`, `pass 217`, `fail 0`, with its closing
+  `typecheck`. A search of `types/` for `reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory`
+  matched nothing.
+- The task's Design and the specification's amendment by the ADRs are the approver's `memory amend`
+  (`docs/pack-deviations.md`); not done here.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
