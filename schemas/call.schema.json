@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "calls/<call-id>.yaml",
+  "description": "A call file of dfd-llm (specification § 4.3). A schema in it is an object or a boolean; its content is checked by the form check, not here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "prompt", "input", "result", "error"],
+  "properties": {
+    "format": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+    "description": { "type": "string" },
+    "prompt": { "type": "string", "minLength": 1 },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "parameters"],
+      "properties": {
+        "state": { "$ref": "#/$defs/schema" },
+        "parameters": { "$ref": "#/$defs/schema" }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "timeout-ms": { "type": "integer", "minimum": 1000, "maximum": 3600000 }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema"],
+      "properties": {
+        "schema": { "$ref": "#/$defs/schema" },
+        "state": { "$ref": "#/$defs/schema" }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "default"],
+      "properties": {
+        "schema": { "$ref": "#/$defs/schema" },
+        "default": true
+      }
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["input", "output"],
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["state", "parameters"],
+            "properties": { "state": true, "parameters": true }
+          },
+          "output": true
+        }
+      }
+    },
+    "retry-message": { "type": "string" }
+  },
+  "$defs": {
+    "schema": { "anyOf": [{ "type": "object" }, { "type": "boolean" }] }
+  }
+}

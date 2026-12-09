@@ -1,7 +1,7 @@
 /**
  * The main export of `dfd-llm`, the library that owns every dialogue between an application and an
- * LLM agent. It declares the public names of 0.1.0; `createClient` and `checkConfig` reject, and the
- * schema files are not shipped, until the code that implements them arrives.
+ * LLM agent. It declares the public names of 0.1.0; `createClient` rejects until the code that
+ * implements it arrives.
  *
  * @module dfd-llm
  */
@@ -37,6 +37,8 @@ export class UnknownCallError extends Error {
   }
 }
 
+import { checkConfigForm } from './config.js';
+
 const packageDirectory = import.meta.dirname.slice(0, -'src'.length);
 
 /**
@@ -65,12 +67,13 @@ export async function createClient(configDir, options) {
 }
 
 /**
- * Checks the form of a configuration directory. Not implemented yet.
+ * Checks the form of a configuration directory: steps 1 to 10 of the form check. It rejects only for
+ * an I/O error other than a missing file or directory.
  *
  * @param {string} configDir The configuration directory.
  * @param {object} [options] The check's options.
- * @returns {Promise<never>} A rejection.
+ * @returns {Promise<Issue[]>} One issue per defect, sorted by file, path and code; `[]` when none.
  */
 export async function checkConfig(configDir, options) {
-  throw new Error('dfd-llm: checkConfig is not implemented yet');
+  return checkConfigForm(configDir);
 }
