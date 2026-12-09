@@ -124,6 +124,25 @@ its Acceptance and `trunk:spec-001-dfd-llm-library-specification` § 3.2, § 3.4
 - In <worktree>, `git diff --cached --check` exited 0 and `git diff --name-only HEAD^ HEAD`
   listed only `test/run.test.js`.
 
+### green
+
+Developer (Claude Sonnet), 2026-12-09. <worktree> commit `dbcb1cf` adds `src/run.js` with
+`runCall` (the entry point the red tests use): override and input checks with sorted issues, agent
+and model through the registry, one run in `withRunDirectory` with the Claude Code adapter, the
+answer check, the outcome and `meta`; JSDoc on every export and on `Outcome` and `Meta`.
+
+- `npm test` in <worktree>: build:types passes, 495 tests, 494 pass, 1 fails. Every case of
+  `test/run.test.js` passes except `keeps stdout and stderr empty for a recorded success and a derived
+  agent failure`, which fails at `stdout.mock.callCount() === 0` with 4 calls.
+- Cause, shown with a temporary test (deleted, not committed): under `node --test` the file's
+  subprocess writes the test runner's own `test:enqueue` and `test:dequeue` events to
+  `process.stdout.write` as soon as the test awaits, so any implementation sees a non-zero count.
+  `src/run.js` itself prints nothing (it has no `console` or `process.std*` call).
+- Blocked on a red amendment: that test must observe the library's writes without counting the
+  runner's own (for example, count only the chunks that are not the runner's serialized events, or
+  assert on the `console` methods and on writes made during the call by filtering). The typecheck
+  step is unreached while `npm test` fails.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
