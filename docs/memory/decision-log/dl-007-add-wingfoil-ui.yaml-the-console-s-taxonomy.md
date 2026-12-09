@@ -14,35 +14,42 @@ rejection_reason: "cd ~/Workspaces/wingfoil_project/runner-lines/wingfoil-benchm
 ## Context
 
 Should the project add `.wingfoil/ui.yaml`, so that the local WingFoil UI console (0.3.0) shows a
-taxonomy of the Memory types and recognises the requirement and story ids the elements cite?
-Today the repository has no such file, and the console's Configuration > Taxonomy, traceability
-and reference coverage are empty (the approver's request, `trunk:governance-evolution-1-4-plan`,
-Context). The console's preset would write and commit the file in the runner's trunk checkout, and
-`.wingfoil/` is governance, so the change goes through `governance-evolution` and the approver.
+taxonomy of the Memory types and recognises the requirement and story ids? Today the repository has
+no such file, and the console's Configuration > Taxonomy, traceability and reference coverage are
+empty (the approver's request, `trunk:governance-evolution-1-4-plan`, Context). `.wingfoil/` is
+governance, so the change goes through `governance-evolution` and the approver.
+
+This is the revision of this decision-log after the approver rejected its first version (a push
+command was pasted as the reason by mistake). The approver's ruling
+(N-040) gives the intended reasons, applied here:
+
+- The pattern `^(R-\d{2}|US-\d{1,2}-\d{2})$` holds 3 quantifiers, and the console refuses it
+  ("at most 2 quantifiers", `patternProblem` of WingFoil UI 0.3.0). The replacement is
+  `^R-\d\d$|^US-\d\d?-\d\d$`, which the console accepts and which matches `R-05`, `US-1-01`,
+  `US-10-01` and not `R-5`, `R-055`, `US-1-1`.
+- `requires` is left empty (`{}`): the console reads references from top-level frontmatter values
+  only (WingFoil UI `spec-005` section 4), and none of the 11 tasks and `spec-001` carries a
+  requirement or story id there, so every one would be flagged.
+- The rest of option B stands.
 
 Evidence (assessment in the Execution Notes of `trunk:governance-evolution-1-4-plan`): the Memory
 types are the seven directories of `docs/memory/` (`adr`, `bug`, `decision-log`, `release`,
-`release-line`, `task`, `tech-spec`); each of the 11 tasks cites a requirement or story id in its
-body (`grep -c "R-[0-9][0-9]\|US-[0-9]*-[0-9][0-9]" docs/memory/task/*.md` gives 2, task-011: 3);
-`spec-001` cites 28; all 7 ADRs cite 1 to 3; 0 of 6 decision-logs cite one. The console's schema is
-not in this checkout (`node_modules/wingfoil` 0.3.2 holds only `dist/`; the search found no
-schema), so whether the console reads references from the body is unverified here.
+`release-line`, `task`, `tech-spec`).
 
 ## Options
 
-- **A. Add the file as the draft has it** (`requires` for `task` only). Cost: `tech-spec` is not
-  checked. Gives the smallest rule.
-- **B. Add the draft with `requires` extended to `tech-spec`** (the assessment's recommendation).
-  Cost: one more rule that could be flagged if the console reads frontmatter only. Gives the
-  check on the two types that always trace to a requirement.
-- **C. Also require `adr` (and `decision-log`).** Cost: an ADR is raised by a decision about a
-  contract and need not trace to a requirement (directive `adr-bounds`), and 0 of 6 decision-logs
-  cite one, so each would be flagged.
-- **D. Do not add the file.** The console stays without taxonomy.
+- **A. Add the file with the taxonomy and the pattern, `requires` empty.** Cost: the console does
+  not flag a task or spec without a reference. Gives the taxonomy and the reference coverage with
+  no false flags.
+- **B. Add the file with `requires` for `task` and `tech-spec`.** Cost: every task and `spec-001`
+  would be flagged, since the ids are in the body and not in top-level frontmatter. Rejected by the
+  ruling.
+- **C. Do not add the file.** The console stays without taxonomy.
 
 ## Decision
 
-**Proposed** by the facilitator (Claude Sonnet): **option B.** It holds only once the approver
+**Proposed** by the facilitator (Claude Sonnet): **option A**, which is the approver's ruling on
+its first version (N-040). It holds only once the approver
 approves this decision-log; the approval covers the points below together. To change one point,
 reject with the reason.
 
@@ -60,30 +67,34 @@ reject with the reason.
        release: release
        release-line: release
      patterns:
-       - match: ^(R-\d{2}|US-\d{1,2}-\d{2})$
+       - match: ^R-\d\d$|^US-\d\d?-\d\d$
          category: requirement
-     requires:
-       task: [requirement]
-       tech-spec: [requirement]
+     requires: {}
    ```
 
-2. **`requires`:** `task` and `tech-spec` only; not `adr`, not `decision-log` (option C's reasons).
+2. **`requires`:** empty, for every type (the reason above).
 3. **`progress`, `holds`, `artifacts`:** left out; the console keeps its defaults.
 4. **Check:** before the push, `apply` checks that the file parses as YAML and that the `match`
-   expression compiles and matches `R-05`, `US-1-01`, `US-10-01` and not `R-5`, and records the
-   output in its note. After the push, the approver opens the project in the console and checks
-   that Configuration > Taxonomy shows the categories with no `ui.yaml` warning and that the tasks
-   are not flagged; if they are, the `requires` rules are dropped through a new
-   `governance-evolution`. The runner does not read the file, so no bound check covers it.
+   expression compiles, has at most 2 quantifiers, and matches `R-05`, `US-1-01`, `US-10-01` and
+   not `R-5`, `R-055`, `US-1-1`, and records the output in its note. After the push, the approver
+   opens the project in the console and checks that Configuration > Taxonomy shows the categories
+   with no `ui.yaml` warning. The runner does not read the file, so no bound check covers it.
 5. **Where it is written:** `docs/pack-deviations.md` gets a new entry after D16 (the project adds a
    console presentation file that no pack ships and that touches no workflow, role, directive or
    Memory type); `AGENTS.md`, outside its generated region, gets one line saying the file maps the
    Memory types to the console's categories, recognises the requirement and story ids, and is
    changed through `governance-evolution`.
 
-**Consequences:** the console shows the taxonomy and the reference coverage; no workflow, role,
-directive, Memory type or bound check changes.
+**Consequences:** the console shows the taxonomy; no workflow, role, directive, Memory type or bound
+check changes.
 
 ## Execution Notes
 
-Raised by `propose` of `trunk:governance-evolution-1-4-plan`.
+Raised by `propose` of `trunk:governance-evolution-1-4-plan`; revised after the rejection of its
+first version. The revision was first written as a new element,
+`trunk:dl-008-add-wingfoil-ui.yaml-the-console-s-taxonomy`, from which the propose step cannot
+complete (after a reject the step revises this element); that element also took the number of
+`trunk:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases`. In
+the approver's session its text was moved here unchanged except for these references. The
+duplicate stays in-discussion while this instance is open (the step's evidence counts every
+decision-log it created) and is deprecated once the instance closes.
