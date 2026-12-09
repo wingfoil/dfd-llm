@@ -9,7 +9,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { checkAnswerValue } from './answer.js';
-import { jsonPointer, sortIssues } from './json.js';
+import { compareCodeUnits, jsonPointer, sortIssues } from './json.js';
 import { compileCallSchema, createStrictValidator, errorsToIssues } from './schema.js';
 
 /** @typedef {import('./index.js').Issue} Issue */
@@ -132,7 +132,7 @@ async function listCalls(configDir) {
       names.push(entry.name);
     }
   }
-  return names.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return names.sort(compareCodeUnits);
 }
 
 /**
