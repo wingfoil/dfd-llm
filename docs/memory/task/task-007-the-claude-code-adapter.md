@@ -169,6 +169,25 @@ check execution-notes refuses red, green, refactor or review without a non-empty
 - `memory submit task-007-the-claude-code-adapter` moves the task to `in-progress`; no code is
   written in this step.
 
+### red
+
+Tester (Codex, `gpt-6.2-sol`), 2026-12-09. Commit `cf76233` adds 21 red-first cases in
+`test/claude-code.test.js` for `trunk:task-007-the-claude-code-adapter`. The tests use the task's
+Acceptance, Cases and Design and `trunk:spec-001-dfd-llm-library-specification` § 7.1, § 7.3 and § 7.4.
+
+- The `sonnet` and `opus` argument assertions pin the full ordered vector, including both empty
+  arguments, and exclude extra flags. The `sonnet` comparison with `success.json` checks flag and
+  value groups independent of order, as ruled in N-029.
+- The parser assertions use recorded standard output for success and derive usage, error and
+  missing-field variants from it. The suite labels the stubbed invalid JSON and non-object cases.
+- `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` in <trunk checkout> exited 0 and
+  listed this red step as ready with `record` evidence pending.
+- `npm test` in <worktree> built declarations and exited 1 with 172 passes and one failure.
+  `test/claude-code.test.js` reported `ERR_MODULE_NOT_FOUND` for `src/agents/claude-code.js`.
+  The 21 case bodies and the final typecheck await green.
+- `git diff --exit-code -- test/fixtures/claude-code/success.json` and `git diff --cached --check`
+  in <worktree> exited 0. The staged change was `test/claude-code.test.js` alone.
+
 ### For the retrospective
 
 - A block notice (N-013) was closed as solved while the change it names was not on `main`; the
