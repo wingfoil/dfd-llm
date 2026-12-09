@@ -224,6 +224,68 @@ function reportDuplicates(ids, pointerOf, what, issues) {
 }
 
 /**
+ * Finds what in a parsed YAML value is not JSON: a cycle (an alias of an ancestor), a number that is
+ * not finite, or a value that is no string, boolean, null, array or plain object.
+ *
+ * @param {unknown} value The value.
+ * @param {(string | number)[]} segments Its JSON Pointer segments.
+ * @param {{ path: string, message: string }[]} found Receives one entry per defect.
+ * @param {Set<unknown>} [ancestors] The collections being walked.
+ * @param {WeakSet<object>} [clean] The collections already walked without a defect.
+ */
+function findNonJson(value, segments, found, ancestors = new Set(), clean = new WeakSet()) {
+  const defect = (/** @type {string} */ message) => found.push({ path: jsonPointer(...segments), message });
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) defect('expected a JSON number, not a value that is not finite');
+    return;
+  }
+  if (typeof value !== 'object') {
+    defect(`expected a JSON value, not ${typeof value}`);
+    return;
+  }
+  if (ancestors.has(value)) {
+    defect('expected a JSON value, not a value that contains itself');
+    return;
+  }
+  if (clean.has(value)) return;
+  const before = found.length;
+  ancestors.add(value);
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => findNonJson(item, [...segments, index], found, ancestors, clean));
+  } else {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      defect('expected a JSON value, not an object of another kind');
+    } else {
+      for (const key of Object.keys(value)) {
+        findNonJson(/** @type {Record<string, unknown>} */ (value)[key], [...segments, key], found, ancestors, clean);
+      }
+    }
+  }
+  ancestors.delete(value);
+  if (found.length === before) clean.add(value);
+}
+
+/**
+ * Checks that a value is JSON before a validator sees it.
+ *
+ * @param {string} file The call file.
+ * @param {unknown} value The value.
+ * @param {(string | number)[]} segments Its pointer segments in the file.
+ * @param {string} code The code of the issues.
+ * @param {Issue[]} issues Receives one issue per defect.
+ * @returns {boolean} Whether the value is JSON.
+ */
+function checkJson(file, value, segments, code, issues) {
+  /** @type {{ path: string, message: string }[]} */
+  const found = [];
+  findNonJson(value, segments, found);
+  for (const { path, message } of found) issues.push(issueOf(file, path, code, message));
+  return found.length === 0;
+}
+
+/**
  * Steps 4 to 8 for one call file; a step that an earlier step of the same file failed is skipped.
  *
  * @param {string} file The file, relative to the configuration directory.
@@ -250,6 +312,10 @@ function checkCallFile(file, baseName, value, matches, config, issues) {
   for (const place of callSchemaPlaces) {
     const schema = call[place[0]][place[1]];
     if (schema === undefined) continue;
+    if (!checkJson(file, schema, place, 'schema-invalid', issues)) {
+      compiles = false;
+      continue;
+    }
     try {
       compiled.set(place.join('.'), compileCallSchema(schema));
     } catch (error) {
@@ -278,6 +344,7 @@ function checkCallFile(file, baseName, value, matches, config, issues) {
  * @param {Issue[]} issues Receives `default-error-invalid`.
  */
 function checkErrorDefault(file, call, validate, issues) {
+  if (!checkJson(file, call.error.default, ['error', 'default'], 'default-error-invalid', issues)) return;
   if (validate(call.error.default)) return;
   const found = errorsToIssues(validate.errors, { file, pointer: '/error/default' });
   issues.push(...found.map((issue) => ({ ...issue, code: 'default-error-invalid' })));
@@ -298,10 +365,12 @@ function checkExamples(file, call, compiled, issues) {
     const prefix = jsonPointer('examples', index);
     for (const name of ['state', 'parameters']) {
       const validate = /** @type {import('ajv/dist/2020.js').ValidateFunction} */ (compiled.get(`input.${name}`));
+      if (!checkJson(file, example.input[name], ['examples', index, 'input', name], 'example-invalid', issues)) continue;
       if (!validate(example.input[name])) {
         issues.push(...asExampleIssues(errorsToIssues(validate.errors, { file, pointer: `${prefix}/input/${name}` })));
       }
     }
+    if (!checkJson(file, example.output, ['examples', index, 'output'], 'example-invalid', issues)) return;
     const answer = checkAnswerValue(example.output, /** @type {import('./answer.js').AnswerSchemas} */ (call));
     if (answer.code === 'response-invalid') {
       issues.push(...asExampleIssues(answer.issues.map((found) => ({ ...found, file, path: `${prefix}/output${found.path}` }))));
