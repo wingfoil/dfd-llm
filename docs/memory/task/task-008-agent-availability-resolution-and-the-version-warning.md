@@ -200,6 +200,37 @@ its Acceptance and `trunk:spec-001-dfd-llm-library-specification` § 3.4, § 3.5
   located the static membership checks, the form check's registry, both probe call paths and the
   run directory setup. The changed code and fixture diff introduce no dependency or secret.
 
+### review (round 2)
+
+Reviewer (Codex, `gpt-6.2-sol`). Reviewed
+`trunk:task-008-agent-availability-resolution-and-the-version-warning` at `fd7aff2` against
+its Acceptance and `trunk:spec-001-dfd-llm-library-specification` §§ 3.5, 4.2, 5.1, 6.2, 7.1 and 7.2.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected review with
+  record evidence pending. Both commands exited 0.
+- In <worktree>, `npm test` exited 0 with 455 passed, 0 failed and 0 skipped.
+  `npm run typecheck` and `git diff --check main...HEAD` each exited 0.
+  `git diff --exit-code 528ada1..HEAD -- test` exited 0. The dependency pins in
+  `package.json` lines 33–41 match the root and resolved entries in `package-lock.json` lines
+  11–19, 78–79, 442–443, 1653–1654, 1731–1732 and 1757–1758.
+  `git diff main...HEAD -- package.json package-lock.json README.md` returned no changes.
+- With a temporary review test, `npm run test -- test/task-008-review-probe.test.js`
+  exited 1 with 459 passed, 1 failed and 0 skipped. The four passing review checks
+  covered executable lookup and launch error classification, an `ENOTDIR` from directory
+  preparation, static override validation, and reuse of the step-11 probe. The failing
+  check used an executable name containing a null byte and the default transport.
+  `checkConfig` rejected with `ERR_INVALID_ARG_VALUE` before child creation. The review
+  test was removed.
+- **Executable validation.** The meta-schema at `schemas/config.schema.json:24` accepts
+  the string and step 11 passes it to the transport at `src/agents/index.js:92–94`.
+  `src/transport.js:90` is the only spawn site and the executable is the only
+  process argument supplied by the configuration in this probe. § 4.2 requires a
+  name on PATH or an absolute path, and § 3.5 requires issues for configuration
+  defects. Validate the executable as a process filename during the form check,
+  report `form-invalid` at `/agents/<i>/executable`, and cover that case before step 11.
+  Keep the verified behavior for genuine I/O errors.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
