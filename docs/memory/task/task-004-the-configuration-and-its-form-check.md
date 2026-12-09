@@ -187,6 +187,52 @@ instead of an inline comparator. No behaviour change, no test changed.
 - Evidence: `npm test` in `<worktree>` exited 0 after the change: 403 tests pass, none fail or
   skipped, final typecheck clean.
 
+### review
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed `trunk:task-004-the-configuration-and-its-form-check`
+at `1447cfb` against its Acceptance and `trunk:spec-001-dfd-llm-library-specification` §§ 3.5, 3.8,
+4 and 5.
+
+- In `<trunk checkout>`, `npx --no-install wingfoil --version` returned `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected review with record evidence
+  pending. Both commands exited 0.
+- In `<worktree>`, `npm test` exited 0 with 403 passing tests, none failed or skipped, including
+  the two strict meta-schema compilations and the configuration output-silence test.
+  `npm run typecheck` and `git diff --check 45620bc^..HEAD` also exited 0.
+- All five direct dependencies are pinned and match the lockfile's root declarations and resolved
+  package versions (`package.json` lines 33–41 and the corresponding `packages` entries of
+  `package-lock.json`). `git diff --name-only 45620bc^..HEAD -- package.json package-lock.json README.md`
+  exited 0 with no output. Export and JSDoc evidence is in `src/index.js` and `test/schemas.test.js`.
+
+Reject on the following findings from source inspection. The passing suite does not exercise these
+combinations.
+
+- **Configuration form and dependent checks.** Duplicate agent and session IDs produce
+  `form-invalid` after default-model checks, then `checkConfigFile` returns the configuration
+  and enables steps 8 and 9 (`src/config.js` lines 64–78, 178–198 and 262). An explicit agent ID
+  can resolve to the first of two conflicting entries (`src/config.js` lines 323–333).
+  Complete all step-2 form checks before step 3 and require a form-valid configuration for the
+  dependent checks. Encode the finite agent-ID uniqueness rule in the shipped meta-schema, whose
+  `agents` definition currently checks entries individually (`schemas/config.schema.json`
+  lines 11–29). Keep the semantic check for uniqueness by session ID. This follows
+  `trunk:spec-001-dfd-llm-library-specification` §§ 4.2, 4.4 and 5.1 and the task's skipping rule.
+- **Filesystem error handling and ordering.** `stat` for a linked YAML entry swallows every
+  error, while `readFile` and `readdir` ignore only missing paths. Entry inspection also runs
+  before the sort (`src/config.js` lines 103–149). Sort the candidates before per-entry I/O
+  and use the same missing-path classification for all three operations so other I/O errors
+  propagate, per `trunk:spec-001-dfd-llm-library-specification` §§ 2.1 and 3.5.
+- **Session issue completeness.** The `else if` makes call existence and group membership
+  mutually exclusive (`src/config.js` lines 344–359). An unknown ID listed in two distinct
+  groups gets only `session-call-unknown`. Track membership independently of existence so
+  step 9 reports both defects under `trunk:spec-001-dfd-llm-library-specification` §§ 5.1–5.3.
+- **Public form-check coverage.** The new tests cover a named anchor and valid independent
+  pointer roots (`test/config.test.js` lines 197–207). The form-check Cases required by
+  `trunk:adr-001-resolve-draft-2020-12-dynamic-references-in-standalone-call-schemas`,
+  `trunk:adr-002-handle-the-json-object-member-names-that-ajv-8.20.0-validates-wrongly` and
+  `trunk:adr-004-close-the-reference-language-of-call-schemas` still need public-entry coverage
+  for the other refusal rules. Add cases through `checkConfig` alongside the existing compiler
+  unit tests to verify the issue code and schema location.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
