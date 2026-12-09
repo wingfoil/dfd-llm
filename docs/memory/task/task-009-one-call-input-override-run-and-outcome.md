@@ -96,6 +96,34 @@ terminal (spec § 1.1, § 6.4).
 (`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
 check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
 
+### red
+
+Tester (Codex, `gpt-6.2-sol`), 2026-12-09. Commit `5c3e003` adds 38 red-first cases in
+`test/run.test.js` for `trunk:task-009-one-call-input-override-run-and-outcome`. The cases use
+its Acceptance and `trunk:spec-001-dfd-llm-library-specification` § 3.2, § 3.4, § 6.1–6.4,
+§ 7.1–7.3 and § 11.
+
+- The tests cover all seven outcome codes, sorted validation issues, no probe on invalid input,
+  agent and model selection, exact invocation and prompt bytes, timeout precedence, attempt counts,
+  duration and usage, deep copies of the default error, and silence. The test transport uses the
+  Claude Code version recording and the success recording with its final text wrapped in the call's
+  answer envelope. Failure cases use derived responses or injected faults.
+- The task's Design section was empty. The tests use the internal entry point
+  `runCall({ config, call, registry, transport, clock, state, parameters, override, onTeardown })`
+  with validated configuration data and the existing registry. The optional `onTeardown` observes
+  agent run directory cleanup after it finishes, as in
+  `trunk:adr-005-choose-the-run-directory-teardown-strategy`. The preparation fault rejects directory
+  creation after a successful probe. The public client is scoped to
+  `trunk:task-010-the-client-its-errors-and-the-exports`.
+- In <trunk checkout>, `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0
+  and showed this red step ready with `record` evidence pending.
+- In <worktree>, baseline `npm test` exited 0 with 458 passing tests and the final typecheck.
+  With the red suite, `npm test` built declarations and exited 1 with 458 passing tests, one failure
+  and zero skipped. `test/run.test.js` failed to load with `ERR_MODULE_NOT_FOUND` for `src/run.js`.
+  The new test bodies and the final typecheck await green.
+- In <worktree>, `git diff --cached --check` exited 0 and `git diff --name-only HEAD^ HEAD`
+  listed only `test/run.test.js`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
