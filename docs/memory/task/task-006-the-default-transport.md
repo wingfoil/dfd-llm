@@ -614,6 +614,51 @@ waiting for teardown, asynchronous `node:fs` only, the identity check kept.
   `reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory` matched nothing.
 - Limits as in round 4: the check and the change stay separate calls, which the ADR accepts.
 
+### review (round 6)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
+`trunk:task-006-the-default-transport` at `a3d124f` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` § 6.2 and § 7.1,
+`trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0`, and the accepted
+`trunk:adr-005-choose-the-run-directory-teardown-strategy`. Reject for two teardown defects.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed review as ready with
+  `record` evidence pending. The `memory search "directory handles"` and
+  `memory search teardown` commands through `npx --no-install wingfoil` found the ready
+  decision-log and accepted ADR governing both findings.
+- In <worktree>, `npm test` exited 0 with 207 passed, 0 failed and 0 skipped. The suite exercised
+  spawn rejection, nonzero exit, timeout, group termination after a clean exit, teardown failure,
+  teardown stops, and silence. `npm run typecheck` and `git diff --check main...HEAD` exited 0.
+  `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  shows the exact `@types/node` development pin `22.20.7` in the manifest and lockfile, the
+  transitive development package `undici-types` locked at `6.21.0`, and `types: ["node"]`.
+  The dependency assertions in `npm test` passed. The manifest and lockfile root also agree
+  on the WingFoil pin. After the build,
+  `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory' types` found no matches.
+- **Resource cleanup (C6).** `src/transport.js:265–276,312–330` falls back when acquiring the
+  root handle fails. Once the parent has a handle, it skips an ordinary nested directory whose
+  handle cannot be acquired. A probe made only its open fail with `EMFILE`. The original callback
+  result was preserved and the teardown reported `{ removed: false }`. Make handle availability
+  a per-directory decision. Use the existing identity-checked, permission-preserving walk for
+  a subtree whose handle is unavailable, stopping on identity or containment failure.
+- **Teardown completion (ADR point 3).** `src/transport.js:196–215,340–357` starts handle closes
+  without keeping them in the operation observed by `onTeardown`. A probe held the root close.
+  The original callback result was delivered and the observer also resolved before the close
+  was released. Keep teardown handle releases in the observed promise, including releases after
+  failed acquisition. The callback outcome should remain independent of teardown.
+- `rg -n 'handle\.close\(|await hold\(|findRunDirectory\(|removeDirectory\(|removeRunDirectory\(|withRunDirectory\(' src`
+  identified the shared traversal and both handle release paths.
+  `npm run test -- test/transport-review-round6.test.js` exited 1 with 207 passed, the two probe
+  assertions failed, and 0 skipped. The probe was removed and `git status --short --branch`
+  showed a clean worktree on the task branch.
+- The approved ADR's stated amendments to the specification and this task remain pending.
+  `git log -8 --format=%h%x20%s -- docs/memory/adr/adr-005-choose-the-run-directory-teardown-strategy.md docs/memory/tech-spec/spec-001-dfd-llm-library-specification.md`
+  shows ADR acceptance at `52686e0` and the last specification amendment at `3b9635b`. The
+  specification's § 6.2 and § 7.1 and this task's Acceptance and Design still show the wording
+  that preceded the ADR. `docs/pack-deviations.md:76–80` records why the approver runs
+  `memory amend`.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
