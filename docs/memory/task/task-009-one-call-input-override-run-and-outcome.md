@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-003-the-two-stage-answer-check, task-004-the-configuration-and-its-form-check, task-005-the-prompt, task-006-the-default-transport, task-007-the-claude-code-adapter, task-008-agent-availability-resolution-and-the-version-warning, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -191,6 +191,26 @@ and `trunk:adr-005-choose-the-run-directory-teardown-strategy`.
   token assertion.
 - The findings come from source inspection. The automated suite used recorded responses and
   derived faults. Live CLI behavior was not verified.
+
+### refactor (round 2)
+
+Developer (Claude Sonnet), 2026-12-09. <worktree> commit `e569db3` answers the review's three
+points in `src/run.js`, each for its whole class.
+
+- **Override validation.** `checkOverride` checks each member on its own: unknown members and wrong
+  types give `form-invalid` at `jsonPointer(key)` (so `/` and `~` are escaped); `agent-unknown` is
+  reported whenever a string `agent` is not configured, even if `model` has the wrong type;
+  `model-unknown` only when no member has the wrong type. Resolution now reads the validated own
+  string choices, not the raw override, so inherited fields cannot influence it.
+- **Attempt accounting.** The invocation (arguments, prompt, timeout) is built before the run
+  directory; a failure there is `agent-failed` with `attempts` 0 and reason "the invocation could not
+  be prepared". `attempts` becomes 1 only inside the handoff to the transport.
+- **Usage accounting.** `parseOutput` runs on every returned transport result, and its tokens go on
+  every outcome: `timeout`, nonzero or signal exit, adapter error, missing final text, and the
+  answer outcomes; the failure codes and their precedence are unchanged.
+- `npm test` in <worktree>: exit 0, 496 tests pass, 0 fail, `typecheck` clean. `test/` untouched.
+  The new branches (non-string `model` with unknown `agent`, keys with `/`, preparation failure,
+  usage on failures) have no test yet: `test/` is the tester's, so a case for each is left to review.
 
 ### For the retrospective
 
