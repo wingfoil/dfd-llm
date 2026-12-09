@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-005-choose-the-run-directory-teardown-strategy -->
+### N-031 · 2026-12-09 · trunk:adr-005-choose-the-run-directory-teardown-strategy
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-09T08:00:14Z
+- **Line:** trunk
+- **Element:** trunk:adr-005-choose-the-run-directory-teardown-strategy
+- **Reason:** origin-adr.approve@adr:adr-005-choose-the-run-directory-teardown-strategy waits for the approver
+- **Ready:** yes
+- **Head:** 032045d4
+- **Evidence:** run adr-005-choose-the-run-directory-teardown-strategy/capture/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-031 --reason 'Approved origin-adr.approve@adr:adr-005-choose-the-run-directory-teardown-strategy at 032045d4: run adr-005-choose-the-run-directory-teardown-strategy/capture/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
