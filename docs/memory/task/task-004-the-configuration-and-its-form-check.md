@@ -253,6 +253,44 @@ combinations.
   for the other refusal rules. Add cases through `checkConfig` alongside the existing compiler
   unit tests to verify the issue code and schema location.
 
+### review (round 2)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
+`trunk:task-004-the-configuration-and-its-form-check` at `63f3f27` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` §§ 3.5, 3.8, 4, 5 and 11, and the accepted ADRs.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` exited 0 and returned `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0 and selected review
+  with record evidence pending. `npx --no-install wingfoil memory history task-004-the-configuration-and-its-form-check`
+  showed the earlier review park at `73818e4` and the refactor bound-check park at `a9d7504`.
+- In <worktree>, `npm test` exited 0 with 403 passing tests and zero failures or skips,
+  including both strict meta-schema compilations and the configuration output-silence check.
+  `npm run typecheck` and `git diff --check 45620bc^..HEAD` both exited 0.
+  `git diff --name-only 45620bc^..HEAD -- package.json package-lock.json README.md` returned no
+  paths. All five direct dependencies are pinned and match the root and module entries in
+  the lockfile, as read in `package.json` lines 33–41 and `package-lock.json` lines 11–19, 78–79,
+  442–443, 1653–1654, 1731–1732 and 1757–1758.
+- `git diff 1447cfb..HEAD` shows the production fixes for the duplicate-ID form checks,
+  code-unit ordering and missing-path handling, and independent session existence and
+  membership checks. See `schemas/config.schema.json` lines 11–24 and `src/config.js`
+  lines 118–153, 182–205 and 351–368.
+- **Public form-check coverage.** `git show --stat 63f3f27` shows removal of the tests from
+  `6b68142`, and
+  `git diff 45620bc..HEAD -- test/config.test.js test/schemas.test.js test/fixtures/config-silence.js`
+  exited 0 with no output. The 414-pass result recorded in refactor round 2 preceded that
+  removal. The remaining public tests at `test/config.test.js` lines 178–207 exercise
+  misspelled keywords across roots, independent references and the named-anchor refusal.
+  They omit the other schema refusal rules, including dynamic keywords, forbidden schema-map
+  members, `unevaluatedProperties`, nested IDs, invalid or unresolved pointers and in-place
+  cycles. The compiler tests assert compiler behavior. A supplemental test file can verify that
+  `checkConfig` maps each refusal to the correct file and pointer while preserving red's files.
+- `npx --no-install wingfoil memory search checkConfig`,
+  `npx --no-install wingfoil memory search coverage` and
+  `npx --no-install wingfoil memory search "form check"` found no open, matching ruling on the
+  coverage. `npx --no-install wingfoil memory add --type adr --title "Establish the public configuration schema acceptance coverage"`
+  exited 0 and created `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage`
+  for the recurring finding under directive `adr-bounds`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
