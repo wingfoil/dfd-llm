@@ -153,6 +153,45 @@ behaviour is unchanged. The green blocker was already resolved by the tester's c
 - `npm test` in <worktree>: exit 0, 496 tests, 496 pass, 0 fail, `typecheck` clean.
 - `test/` untouched by this step.
 
+### review
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed `200a799` for
+`trunk:task-009-one-call-input-override-run-and-outcome` against its Acceptance and Cases,
+`trunk:spec-001-dfd-llm-library-specification` § 3.2, § 3.4, § 6.2–6.4 and § 7.2–7.3,
+and `trunk:adr-005-choose-the-run-directory-teardown-strategy`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` exited 0 and reported `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0 and listed this review
+  with `record` evidence pending.
+- In <worktree>, `npm test` exited 0 with 496 passing tests and zero failures or skips. The suite
+  exercised the seven outcome codes, including the preparation and transport failure paths.
+  The separate `npm run typecheck` exited 0. `git diff --stat main...HEAD` listed only
+  `src/run.js` and `test/run.test.js`. `git diff --check main...HEAD` exited 0.
+  Comparing `package.json` with the lockfile root and resolved entries using Python assertions
+  exited 0 for all five exact direct dependencies.
+- **Override validation.** `src/run.js:123–137` can omit independent defects. With an unconfigured
+  `agent` and a numeric `model`, the shared type guard skips `agent-unknown` even though the agent
+  name can be checked independently. The same loop directly interpolates extra-key names into
+  issue pointers, so names containing `/` or `~` have incorrect paths. Resolution then reads the
+  original override at `src/run.js:199–203`, although validation collected own entries. This lets
+  inherited fields influence resolution without undergoing the same name checks
+  (`src/agents/index.js:129–131,154–161`). Check the fields that can be validated independently,
+  use `jsonPointer` for member paths, and pass the same validated choices to resolution.
+- **Attempt accounting.** `src/run.js:219–237` sets `attempts` before building the arguments and
+  prompt. An exception in preparation, such as a failure while serializing the prompt, therefore
+  reports a started attempt even though transport was never called. Finish constructing the
+  invocation before counting the transport handoff, and distinguish preparation from transport
+  errors in the reason (§ 3.4 and § 6.4).
+- **Usage accounting.** `src/run.js:240–254` returns with the default `tokens: null` for timeout,
+  nonzero or signal exit, adapter error, and missing final text, even when stdout contains usage.
+  The adapter already extracts usage independently of final text and its error flag
+  (`src/agents/claude-code.js:62–88`). Extract usage from each returned transport result and
+  include it on every outcome while preserving the existing outcome precedence (§ 3.4 and § 6.4).
+  The derived failures at `test/run.test.js:335–362` retain the recording's usage and omit a
+  token assertion.
+- The findings come from source inspection. The automated suite used recorded responses and
+  derived faults. Live CLI behavior was not verified.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
