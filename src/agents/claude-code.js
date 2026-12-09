@@ -44,8 +44,10 @@ export function buildArgs(model) {
 }
 
 /**
- * @param {unknown} value
- * @returns {number}
+ * Counts a token member: a finite number as it is, anything else (a missing member) as 0.
+ *
+ * @param {unknown} value A member of `usage`.
+ * @returns {number} The count.
  */
 function count(value) {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
