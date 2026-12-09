@@ -813,6 +813,62 @@ released with its link count).
   `open`, an unusable held path) are read from the code only: no committed test forces them, and
   the tester's red amendment named in the ADR's cost is still to come.
 
+### review (round 9)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
+`trunk:task-006-the-default-transport` at `791b183` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` § 6.2 and § 7.1,
+`trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0`, and the accepted
+`trunk:adr-005-choose-the-run-directory-teardown-strategy` and
+`trunk:adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback`.
+Reject for directory-handle fallback and missing acceptance coverage.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this review
+  as ready with record evidence pending. The `memory search teardown` and
+  `memory search "red amendment"` commands through `npx --no-install wingfoil`
+  found the accepted ADRs governing the remaining work.
+- In <worktree>, `npm test` exited 0 with 207 passed, 0 failed and 0 skipped.
+  It exercised spawn rejection, nonzero exit, timeout, group termination, and
+  cleanup stops and failures. `npm run typecheck` and `git diff --check main...HEAD`
+  each exited 0. `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  shows the exact `@types/node` development pin `22.20.7`, `types: ["node"]`, and
+  the locked `undici-types` development version `6.21.0`.
+  `rg -n '"(ajv|yaml|typescript|wingfoil|@types/node)"' package.json package-lock.json`
+  shows that the direct pins match the lockfile root. After the declaration build,
+  `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory' types` found no matches.
+- **Resource cleanup (C2, C6, fallback ADR points 2 and 5).**
+  `npm run test -- test/transport-review-round9.test.js` exited 1. In the first
+  failing probe, only the root `open` was made to fail with `EMFILE`.
+  `src/transport.js:359–367` skipped the nested open that the mock would have
+  allowed. In the other two failures, a simulated `EIO` on the
+  handle's permission-metadata read after identity verification returned
+  `{ removed: false }` for ordinary artifacts, once at the root and once in a
+  nested directory. Both preserved the callback result. `src/transport.js:319–332,376–384`
+  skips enumeration when the mode read fails. Decide handle availability per
+  directory and keep the identity-checked walk available when handle metadata
+  needed for permission repair cannot be read. Change permissions only through
+  a verified handle. `rg -n 'hold\(|handle\.stat\(|status\.stat\(|\.verify\(|\.change\(|unlink\(|rmdir\(' src/transport.js`
+  locates both acquisitions, the shared mode read and the mutation guards.
+- The probe passed when either initial handle identity read failed, and when the
+  root's held path was unavailable but its status handle could confirm that the
+  callback removed it. The probe was removed. `git status --short --branch`
+  showed a clean task worktree.
+- **Acceptance coverage.** The fallback ADR's Checks › Cost calls for a tester
+  amendment covering failed handle identity reads, replacement before `open`,
+  replacement by a file when a handle cannot drive traversal, and root status
+  when the held path is unavailable. `git log -8 --oneline -- test/transport.test.js test/fixtures/transport-agent.js`
+  shows `8138688`, for the previous ADR, as the latest test change. The existing
+  `open` mocks in `test/transport.test.js:193–197,340–355,402–413` exercise
+  unavailable handles, moves after opening, and delayed close. Add the accepted
+  cases in the tester's red amendment and cover the two additional handle-fallback
+  paths above in that suite.
+- The task's Design and the specification's § 6.2 and § 7.1 still need the text
+  updates prescribed by the accepted ADRs. `docs/pack-deviations.md:76–80` records
+  the approval authority required for those amendments.
+
+Red amendment (trunk:adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback): test/transport.test.js
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
