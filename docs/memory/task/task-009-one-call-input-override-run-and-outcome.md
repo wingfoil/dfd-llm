@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-003-the-two-stage-answer-check, task-004-the-configuration-and-its-form-check, task-005-the-prompt, task-006-the-default-transport, task-007-the-claude-code-adapter, task-008-agent-availability-resolution-and-the-version-warning, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-review
+status: in-progress
 ---
 
 ## Context
