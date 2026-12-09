@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-004-the-configuration-and-its-form-check, task-006-the-default-transport, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: backlog
+status: in-progress
 ---
 
 ## Context
@@ -74,7 +74,20 @@ step 11 of the form check (`agent-version-differs`).
 
 ## Design
 
-<!-- Filled at the start of the work. -->
+- New `src/agents/index.js` (module design § 13): `createAgentRegistry({ config, transport })`
+  holds one memoised probe per agent (availability probed once per holder, on first need).
+  - `probe(agent)`: Codex → `{ available: false, detectedVersion: null }` with no probe; Claude Code
+    → `<executable> --version` through `transport` (arguments only, empty stdin, new empty
+    temporary directory, timeout 10 s); not found → `not-found`; exit ≠ 0 or timeout →
+    `no-version`; else available, `detectedVersion` = first `\d+\.\d+\.\d+` of stdout or `null`.
+  - `resolve({ options, override })`: pure static rules of § 7.2 (named agent wins, model from
+    `override.model`, else `options.model` if among the agent's models, else `default-model`; no
+    fallback); `override.model` not among the agent's models → `model-unknown` with no probe.
+- `src/config.js` › `checkConfig`: step 11 added after steps 1–3 pass; warning
+  `agent-version-differs` at `/agents/<i>/version` naming both versions; `options.transport`
+  injects the probe; no token spent.
+- Tests (Codex writes them, red step) use an injected transport returning
+  `test/fixtures/claude-code/version.json` or derived faults. JSDoc on every export.
 
 ## Execution Notes
 
