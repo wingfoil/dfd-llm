@@ -460,6 +460,34 @@ The approver can add this entry under Cases.
 After adding the entry in <trunk checkout>, the approver runs
 `npx --no-install wingfoil memory amend task-004-the-configuration-and-its-form-check --reason "Record the public checks required by trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage"`.
 
+### review (round 6)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Accepted
+`trunk:task-004-the-configuration-and-its-form-check` at `c2af985` against its amended Cases and
+`trunk:spec-001-dfd-llm-library-specification` §§ 3.5, 3.8, 4 and 5.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` returned `0.3.2` and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected this review with record
+  evidence pending. Both commands exited 0.
+- `git show --format=fuller --stat 718c3a9` identifies the approver's amendment. The task's Cases
+  at lines 79–91 now carry item 1 of
+  `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage`. The supplemental
+  tests at `test/config-schema-language.test.js` lines 46–123 cover the refusals across all five
+  roots, recursion through `items`, chained references, and the two sorted issues with the
+  default and example checks skipped. `test/config.test.js` lines 197–207 cover the named anchor
+  and independent roots with the same `$id`.
+- In <worktree>, `npm test` exited 0 with 418 passing tests, zero failures and zero skips. That
+  includes the public schema-language checks, both strict meta-schema compilations and the
+  configuration output-silence test. `npm run typecheck` and `git diff --check 45620bc^..HEAD`
+  also exited 0. Both red test diffs were empty: `git diff --exit-code 45620bc..HEAD -- test/config.test.js test/schemas.test.js test/fixtures/config-silence.js`
+  and `git diff --exit-code eac866e..HEAD -- test/config-schema-language.test.js`.
+- The five exact versions at `package.json` lines 33–41 match the root and resolved entries at
+  `package-lock.json` lines 11–19, 78–79, 442–443, 1653–1654, 1731–1732 and 1757–1758.
+  `git diff --name-only 45620bc^..HEAD -- package.json package-lock.json README.md` returned no paths.
+- The JSON compatibility guards for schema roots, defaults and example values were checked by
+  source inspection at `src/config.js` lines 226–285, 312–324, 346–350 and 361–378. The committed
+  configuration tests do not exercise cyclic YAML values.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
