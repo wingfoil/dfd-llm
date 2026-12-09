@@ -368,6 +368,43 @@ commit `c2af985`.
 - Evidence: `npm test` in `<worktree>` exited 0: 418 pass, none fail or skipped, final typecheck
   clean; `git status --short` there was empty.
 
+### review (round 4)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
+`trunk:task-004-the-configuration-and-its-form-check` at `c2af985` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` §§ 3.5, 3.8, 4 and 5, and
+`trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` returned `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected this review with record
+  evidence pending. Both commands exited 0.
+- In <worktree>, `npm test` exited 0 with 418 passing tests, zero failures and zero skips. It
+  includes the public schema-language suite, both strict meta-schema compilations and the library
+  output-silence test. `npm run typecheck` and `git diff --check 45620bc^..HEAD` exited 0.
+- `git diff --name-only 45620bc^..HEAD -- package.json package-lock.json README.md` returned no
+  paths. The five direct versions in `package.json` lines 33–41 match the lockfile root entries
+  and resolved versions at lines 11–19, 78–79, 442–443, 1653–1654, 1731–1732 and 1757–1758.
+- `git show c2af985` and `src/config.js` lines 226–285, 312–324, 346–350 and 361–378 show
+  JSON compatibility checks before compilation of the five schema roots and before validation of
+  the error default, both example input members and the example output. The code detects ancestor
+  aliases while allowing shared acyclic values. The cyclic-YAML paths were checked by source
+  inspection in this review. `git diff --name-only eac866e..HEAD` lists only `src/config.js`,
+  and the committed configuration suite has no cyclic-YAML case.
+- **ADR traceability.** Item 1 of `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage`
+  requires this task's Cases to record the schema-language refusals, both reference controls and
+  the step-skipping case. The tests at `test/config-schema-language.test.js` lines 46–123 exercise
+  those checks. The Cases above still omit them. `npx --no-install wingfoil memory history task-004-the-configuration-and-its-form-check`
+  shows no amendment carrying the decision into the task, and
+  `npx --no-install wingfoil memory search 'configuration schema acceptance coverage'` identifies
+  the accepted ADR. `npx --no-install wingfoil memory amend --help` confirms that the correction
+  requires the approver role. The review is blocked on applying the accepted decision.
+
+In <trunk checkout>, the approver adds a Cases entry covering item 1 of the ADR. The entry records
+each refusal across the five schema roots as `schema-invalid` with severity `error` on the call file
+at the affected schema root, the two valid reference controls, and the two-root case that reports
+both sorted issues and skips the default and examples. After editing the Cases, the approver runs
+`npx --no-install wingfoil memory amend task-004-the-configuration-and-its-form-check --reason "Record the public checks required by trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage"`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
