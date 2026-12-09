@@ -212,6 +212,29 @@ untouched.
   without error.
 - `git status --short` in <worktree> after the commit: no change.
 
+### review
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Accepted `813358c` for
+`trunk:task-007-the-claude-code-adapter` against its Acceptance, Cases and Design,
+`trunk:spec-001-dfd-llm-library-specification` § 7.1, § 7.3 and § 7.4, and ruling N-029.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` exited 0 and reported `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0 and listed this review
+  as ready with `record` evidence pending.
+- In <worktree>, `npm test` exited 0 with 193 passing tests, including all 21 adapter cases.
+  Declaration generation and the separate `npm run typecheck` exited 0. The adapter cases check
+  the exact ordered arguments for both models, including the two empty values, and compare the
+  flags and values against the Claude Code 2.1.334 recording as N-029 specifies. The parser cases
+  exercise malformed and non-object stdout, the error flag, missing usage and absent result fields.
+  Live CLI behavior was not verified in this review.
+- `src/agents/claude-code.js:1–44,56–90` documents the internal exports and launch flags. Only that
+  module and its tests appear in `git diff --stat main...HEAD`.
+  `git diff --exit-code 444a2ff^..HEAD -- test/claude-code.test.js` exited 0.
+  `git diff --exit-code main...HEAD -- package.json package-lock.json src/index.js test/fixtures/claude-code`
+  and `git diff --check main...HEAD` exited 0.
+- The four direct dependencies have exact versions and agree with the lockfile's root and
+  resolved entries (`package.json`, `package-lock.json:7–21,431–432,1642–1643,1713–1714,1739–1740`).
+
 ### For the retrospective
 
 - A block notice (N-013) was closed as solved while the change it names was not on `main`; the
