@@ -319,8 +319,9 @@ async function findRunDirectory(directory) {
 async function emptyDirectory(directory) {
   const { handle } = directory;
   if (handle !== undefined) {
-    const { mode } = await handle.stat();
-    if ((mode & 0o700) !== 0o700) {
+    // Where the handle's mode cannot be read nothing is changed; the walk goes on without a repair.
+    const mode = await handle.stat().then((stats) => stats.mode, () => undefined);
+    if (mode !== undefined && (mode & 0o700) !== 0o700) {
       await directory.change(() => chmod(heldPath(handle), mode | 0o700));
     }
   }
@@ -360,7 +361,7 @@ async function removeEntry(parent, name) {
   // cannot be had the walk goes on by the name, against the same identity.
   /** @type {Awaited<ReturnType<typeof hold>> | undefined} */
   let held;
-  if (parent.handle !== undefined) {
+  if (process.platform === 'linux') {
     held = await hold(path, identity, parent.releases, false).catch(() => undefined);
   }
   if (held !== undefined && 'mismatch' in held) throw new Error('no longer the directory that was found');
