@@ -72,8 +72,9 @@ export async function createClient(configDir, options) {
  *
  * @param {string} configDir The configuration directory.
  * @param {object} [options] The check's options.
+ * @param {import('./transport.js').Transport} [options.transport] The transport of the version probe.
  * @returns {Promise<Issue[]>} One issue per defect, sorted by file, path and code; `[]` when none.
  */
 export async function checkConfig(configDir, options) {
-  return checkConfigForm(configDir);
+  return checkConfigForm(configDir, options);
 }

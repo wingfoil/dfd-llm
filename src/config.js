@@ -1,6 +1,6 @@
 /**
- * The form check of a configuration directory: steps 1 to 10 of the specification's § 5.1. Step 11,
- * the version warning, is not here. Internal: the main export re-exports `checkConfig` only.
+ * The form check of a configuration directory: steps 1 to 11 of the specification's § 5.1, step 11
+ * being the version warning. Internal: the main export re-exports `checkConfig` only.
  *
  * @module dfd-llm/config
  */
@@ -8,6 +8,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from 'yaml';
+import { createAgentRegistry } from './agents/index.js';
 import { checkAnswerValue } from './answer.js';
 import { compareCodeUnits, jsonPointer, sortIssues } from './json.js';
 import { compileCallSchema, createStrictValidator, errorsToIssues } from './schema.js';
@@ -47,9 +48,11 @@ function issueOf(file, path, code, message) {
  * Runs the form check, steps 1 to 10.
  *
  * @param {string} configDir The configuration directory.
+ * @param {object} [options] The check's options.
+ * @param {import('./transport.js').Transport} [options.transport] The transport the version probe runs through.
  * @returns {Promise<Issue[]>} The issues, sorted; `[]` when the form is valid.
  */
-export async function checkConfigForm(configDir) {
+export async function checkConfigForm(configDir, { transport } = {}) {
   const text = await readText(join(configDir, configFile));
   if (text === undefined) {
     return [issueOf(configFile, '', 'config-missing', `expected ${configFile} in the configuration directory`)];
@@ -63,6 +66,8 @@ export async function checkConfigForm(configDir) {
   const issues = [];
   const config = parseYaml(configFile, text, issues);
   const configState = config.parsed ? checkConfigFile(config.value, matchesConfig, issues) : 'invalid';
+  // Step 11 runs only when steps 1 to 3 passed: the configuration file gave no issue.
+  const stepsPassed = configState !== 'invalid' && issues.length === 0;
 
   const names = await listCalls(configDir);
   const callIds = new Set(names.map((name) => name.slice(0, -yamlSuffix.length)));
@@ -79,7 +84,35 @@ export async function checkConfigForm(configDir) {
   if (names.length === 0) {
     issues.push(issueOf(configFile, '', 'no-calls', `expected at least one ${callsDirectory}/*${yamlSuffix} file`));
   }
+  if (stepsPassed) await checkAgentVersions(configState, transport, issues);
   return sortIssues(issues);
+}
+
+/**
+ * Step 11: a Claude Code found whose detected version differs from the configured one is a warning.
+ * An agent not found, or whose probe fails, gives no issue. No token is spent.
+ *
+ * @param {Json} config The form-valid configuration.
+ * @param {import('./transport.js').Transport | undefined} transport The transport of the probe.
+ * @param {Issue[]} issues Receives `agent-version-differs`.
+ */
+async function checkAgentVersions(config, transport, issues) {
+  /** @type {Json[]} */
+  const agents = config.agents;
+  const registry = createAgentRegistry({ config: { agents }, transport });
+  for (const [index, agent] of agents.entries()) {
+    // eslint-disable-next-line no-await-in-loop -- one probe at a time keeps the order.
+    const { available, detectedVersion } = await registry.probe(agent);
+    if (available && detectedVersion !== agent.version) {
+      issues.push({
+        file: configFile,
+        path: jsonPointer('agents', index, 'version'),
+        code: 'agent-version-differs',
+        severity: 'warning',
+        message: `expected the detected version of ${agent.id} to be ${agent.version}, found ${detectedVersion}`,
+      });
+    }
+  }
 }
 
 /**
