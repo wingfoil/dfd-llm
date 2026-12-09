@@ -405,6 +405,48 @@ at the affected schema root, the two valid reference controls, and the two-root 
 both sorted issues and skips the default and examples. After editing the Cases, the approver runs
 `npx --no-install wingfoil memory amend task-004-the-configuration-and-its-form-check --reason "Record the public checks required by trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage"`.
 
+### review (round 5)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
+`trunk:task-004-the-configuration-and-its-form-check` at `c2af985` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` §§ 3.5, 3.8, 4, 5 and 11, and
+`trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` returned `0.3.2` and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected this review with record
+  evidence pending. Both commands exited 0.
+- In <worktree>, `npm test` exited 0 with 418 passing tests, zero failures and zero skips,
+  including the 15 public schema-language cases, both strict meta-schema compilations and the
+  configuration output-silence test. `npm run typecheck` and `git diff --check 45620bc^..HEAD`
+  exited 0. `git diff --name-only 45620bc^..HEAD -- package.json package-lock.json README.md`
+  returned no paths. The five exact versions in `package.json` lines 33–41 match the root and
+  resolved versions in `package-lock.json` lines 11–19, 78–79, 442–443, 1653–1654, 1731–1732 and
+  1757–1758.
+- **ADR traceability.** Item 1 of `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage`
+  requires the task's Cases to record the checks. The Cases above omit them, and
+  `npx --no-install wingfoil memory history task-004-the-configuration-and-its-form-check`
+  shows no amendment carrying the decision into the task. The tests at
+  `test/config-schema-language.test.js` lines 46–123 and `test/config.test.js` lines 197–207
+  exercise the checks. `npx --no-install wingfoil memory amend --help` confirms that the correction
+  requires the approver role.
+
+The approver can add this entry under Cases.
+
+- The call-schema refusals in item 1 of
+  `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage` each give one
+  `schema-invalid` with severity `error` on `calls/<id>.yaml` at the affected schema root. Rotate
+  through `/input/state`, `/input/parameters`, `/result/schema`, `/result/state` and `/error/schema`.
+  Check `$dynamicRef`, `$dynamicAnchor`, `unevaluatedProperties` in an unreferenced definition,
+  `__proto__` in `properties`, a pointer to a missing definition, a nested `$id`, a root `$id` of
+  `toString`, a URI before the reference fragment, a `%2F` reference, an unreferenced `$id`
+  member in `$defs`, direct and `anyOf` in-place cycles, and a named `$anchor`. Recursion through
+  `items`, a chain through `$defs`, and independent roots with the same `$id` and local pointer
+  references each give `[]`. Two refusals in different roots of one call file give both issues
+  in pointer order and skip the default and example checks for that file.
+
+After adding the entry in <trunk checkout>, the approver runs
+`npx --no-install wingfoil memory amend task-004-the-configuration-and-its-form-check --reason "Record the public checks required by trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage"`.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
