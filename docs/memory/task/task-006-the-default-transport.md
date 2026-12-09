@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -658,6 +658,25 @@ Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
   specification's § 6.2 and § 7.1 and this task's Acceptance and Design still show the wording
   that preceded the ADR. `docs/pack-deviations.md:76–80` records why the approver runs
   `memory amend`.
+
+### refactor (round 7)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Addresses review round 6; commit `56a080f`
+on `trunk/task-006-the-default-transport`, `src/transport.js` only.
+
+- Resource cleanup (C6): handle availability is decided per directory. In `removeEntry`, a nested
+  directory whose `hold` fails with anything but `ENOTDIR` (`EMFILE` included) is read with `lstat`
+  and, if a directory, removed by the existing identity-checked walk with no handle and no permission
+  change; every step still calls `verify()` up to the run directory, so a loss of identity or
+  containment stops that subtree. This holds for every directory of the tree, not only the one probed.
+- Teardown completion (ADR point 3): every close is recorded in the run tree's `releases` (the failed
+  `hold`, `removeDirectory`'s release, the root's), and `removeRunDirectory` waits for all of them
+  before it resolves, whatever they end with. `withRunDirectory` still settles the callback's outcome
+  before teardown, independent of it.
+- In <worktree> at `56a080f`: `npm test` → `tests 207`, `pass 207`, `fail 0`, `skipped 0`, with its
+  closing `typecheck`. The round 6 probes were removed by the reviewer; I did not re-run them (no
+  direct node run is permitted), so both fixes are read from the code and covered by the existing
+  suite only.
 
 ### For the retrospective
 
