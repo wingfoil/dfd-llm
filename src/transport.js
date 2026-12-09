@@ -189,28 +189,31 @@ function identityOf({ dev, ino }) {
 }
 
 /**
- * Closes a held directory without being waited for.
+ * Starts closing a held directory. The close is kept in `releases`, which the teardown's end waits
+ * for; a close that fails changes nothing.
  *
  * @param {import('node:fs/promises').FileHandle} handle The held directory.
+ * @param {Promise<void>[]} releases The closes of the run tree's handles.
  */
-function release(handle) {
-  handle.close().catch(() => {});
+function release(handle, releases) {
+  releases.push(handle.close().catch(() => {}));
 }
 
 /**
  * Holds a directory and reads which one it is.
  *
  * @param {Buffer} path The directory.
+ * @param {Promise<void>[]} releases Where the close of a handle that is not kept is recorded.
  * @returns {Promise<{ handle: import('node:fs/promises').FileHandle, identity: string }>} The held
  * directory and its identity; it rejects where the system gives no way to work from a handle.
  */
-async function hold(path) {
+async function hold(path, releases) {
   const handle = await open(path, HOLD);
   try {
     await stat(heldPath(handle));
     return { handle, identity: identityOf(await handle.stat({ bigint: true })) };
   } catch (error) {
-    release(handle);
+    release(handle, releases);
     throw error;
   }
 }
@@ -223,12 +226,14 @@ class TreeDirectory {
    * and then nothing in it is changed.
    * @param {import('node:fs/promises').FileHandle} [handle] It as held, where that can be done.
    * @param {TreeDirectory} [parent] The directory it is in; none for the run directory.
+   * @param {Promise<void>[]} [releases] The closes of the run tree's handles; the parent's, if any.
    */
-  constructor(path, identity, handle, parent) {
+  constructor(path, identity, handle, parent, releases) {
     this.path = path;
     this.identity = identity;
     this.handle = handle;
     this.parent = parent;
+    this.releases = parent?.releases ?? releases ?? [];
   }
 
   /** @returns {Buffer} The path its entries are named from. */
@@ -264,16 +269,18 @@ class TreeDirectory {
  */
 async function findRunDirectory(directory) {
   const path = Buffer.from(directory);
+  /** @type {Promise<void>[]} */
+  const releases = [];
   if (process.platform === 'linux') {
     try {
-      const { handle, identity } = await hold(path);
-      return new TreeDirectory(path, identity, handle);
+      const { handle, identity } = await hold(path, releases);
+      return new TreeDirectory(path, identity, handle, undefined, releases);
     } catch {
       // Without a handle it is known by its identity alone.
     }
   }
   const identity = await lstat(path, { bigint: true }).then(identityOf, () => undefined);
-  return new TreeDirectory(path, identity);
+  return new TreeDirectory(path, identity, undefined, undefined, releases);
 }
 
 /**
@@ -318,14 +325,23 @@ async function removeEntry(parent, name) {
       return;
     }
   } else {
-    // Only `ENOTDIR`, which a link gives too, says that the entry is not a directory.
-    const held = await hold(path).catch((error) => {
-      if (error.code !== 'ENOTDIR') throw error;
+    // A handle is held or not per directory. Only `ENOTDIR`, which a link gives too, says that the
+    // entry is not a directory; any other failure leaves it to the walk that holds no handle.
+    let unavailable = false;
+    const held = await hold(path, parent.releases).catch((error) => {
+      unavailable = error.code !== 'ENOTDIR';
       return undefined;
     });
     if (held !== undefined) {
       await removeDirectory(new TreeDirectory(path, held.identity, held.handle, parent));
       return;
+    }
+    if (unavailable) {
+      const stats = await lstat(path, { bigint: true });
+      if (stats.isDirectory()) {
+        await removeDirectory(new TreeDirectory(path, identityOf(stats), undefined, parent));
+        return;
+      }
     }
   }
   await parent.change(() => unlink(path));
@@ -342,7 +358,7 @@ async function removeDirectory(directory) {
     await emptyDirectory(directory).catch(() => {});
     await directory.change(() => rmdir(directory.path));
   } finally {
-    if (directory.handle !== undefined) release(directory.handle);
+    if (directory.handle !== undefined) release(directory.handle, directory.releases);
   }
 }
 
@@ -350,11 +366,14 @@ async function removeDirectory(directory) {
  * Removes a run directory and its content. It never rejects and prints nothing.
  *
  * @param {TreeDirectory} directory The run directory.
- * @returns {Promise<{ removed: boolean }>} It resolves when the removal ends; `removed` is `true`
- * when the run directory is gone.
+ * @returns {Promise<{ removed: boolean }>} It resolves when the removal ends and every handle held
+ * for it is closed; `removed` is `true` when the run directory is gone.
  */
-function removeRunDirectory(directory) {
-  return removeDirectory(directory).then(() => ({ removed: true }), () => ({ removed: false }));
+async function removeRunDirectory(directory) {
+  const removed = await removeDirectory(directory).then(() => true, () => false);
+  // Closes are recorded as they start; each is waited for, whatever it ends with.
+  await Promise.all(directory.releases);
+  return { removed };
 }
 
 /**
