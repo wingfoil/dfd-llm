@@ -95,6 +95,34 @@ step 11 of the form check (`agent-version-differs`).
 (`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
 check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
 
+### red
+
+Tester (Codex, `gpt-6.2-sol`), 2026-12-09. Commit `528ada1` on
+`trunk/task-008-agent-availability-resolution-and-the-version-warning` adds tests for
+`trunk:task-008-agent-availability-resolution-and-the-version-warning` from its Acceptance and
+`trunk:spec-001-dfd-llm-library-specification` § 3.5, § 4.2, § 5.1 step 11, § 7.1, § 7.2 and
+§ 14 S5 and S8.
+
+- `test/agent-registry.test.js` covers the version probe invocation, detected version, success
+  and failure caching, the Codex gate, agent and model precedence, no fallback after naming,
+  and static override-model validation. For the internal seam the tests pass a configured
+  agent entry to `probe(agent)`. They assert the selected agent id, model and availability
+  from `resolve`, the reason on unavailability, and `code: model-unknown` on an invalid override.
+- `test/config.test.js` covers matching, differing and null versions, missing and failing
+  probes, the configured array index, and gating on steps 1–3. The Codex-only and invalid
+  configuration cases characterize the existing absence of a probe. Every new probe test
+  injects `test/fixtures/claude-code/version.json` or a derived response. The existing
+  form-check tests and their silence fixture now also inject the recording.
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected this red step with
+  record evidence pending. Both commands exited 0.
+- In <worktree>, baseline `npm test` exited 0 with 418 passing tests and the final typecheck.
+  With the red tests, `npm test` built declarations and exited 1 with 423 passing tests, 9
+  failures and 0 skipped. Eight form-check cases failed on missing probes or warnings.
+  The registry suite failed to load with `ERR_MODULE_NOT_FOUND` for `src/agents/index.js`.
+  Its test bodies and the final typecheck await green.
+- In <worktree>, `git diff --cached --check` exited 0 before the test commit.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
