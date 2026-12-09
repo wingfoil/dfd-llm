@@ -24,20 +24,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Reason:** trunk:task-009-one-call-input-override-run-and-outcome rejected 2 times in review: rule it first (npx wingfoil memory history task-009-one-call-input-override-run-and-outcome)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:decision-trunk-dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/1 -->
 ### N-040 · 2026-12-09 · trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
 
-- **Status:** open
+- **Status:** closed 2026-12-09T19:14:18Z — approved by the approver: Yes, the reject reason was pasted by mistake. The intended reason: the pattern ^(R-\d{2}|US-\d{1,2}-\d{2})$ holds 3 quantifiers and the console refuses it ("at most 2 quantifiers", patternProblem of WingFoil UI 0.3.0); use ^R-\d\d$|^US-\d\d?-\d\d$, which it accepts and which matches R-05, US-1-01, US-10-01 and not R-5, R-055, US-1-1. Leave requires empty ({}): the console reads references from top-level frontmatter values only (WingFoil UI spec-005 section 4), and none of the 11 tasks and spec-001 carries a requirement or story id there, so every one would be flagged. The rest of option B stands.
 - **Kind:** decision
 - **Opened:** 2026-12-09T18:02:11Z
 - **Line:** trunk
 - **Element:** trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
 - **Reason:** decision (run dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/1): was the reject reason on trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy (a push command for wingfoil-benchmark-trunk) pasted by mistake, and which point of the proposal should change?
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-040 --reason "<ruling>" [--reject]`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-009-one-call-input-override-run-and-outcome -->
 ### N-041 · 2026-12-09 · trunk:task-009-one-call-input-override-run-and-outcome
