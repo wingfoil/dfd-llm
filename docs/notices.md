@@ -13,20 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:halt-trunk-rejected-task-008-agent-availability-resolution-and-the-version-warning -->
 ### N-038 · 2026-12-09 · trunk:task-008-agent-availability-resolution-and-the-version-warning
 
-- **Status:** open
+- **Status:** closed 2026-12-09T17:43:16Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2026-12-09T14:31:41Z
 - **Line:** trunk
 - **Element:** trunk:task-008-agent-availability-resolution-and-the-version-warning
 - **Reason:** trunk:task-008-agent-availability-resolution-and-the-version-warning rejected 2 times in review: rule it first (npx wingfoil memory history task-008-agent-availability-resolution-and-the-version-warning)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:blocked-trunk-task-004-the-configuration-and-its-form-check/review/7 -->
 ### N-037 · 2026-12-09 · trunk:task-004-the-configuration-and-its-form-check
