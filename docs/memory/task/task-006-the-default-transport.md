@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -596,6 +596,23 @@ review round 5 (containment by check-then-change, and the outcome waiting for te
   50 ms wait before the outcome (removed), that test passed and six C5 tests failed.
 - Blocked: a red amendment of `test/fixtures/transport-silence.js` is asked (its check must await
   `onTeardown`'s `done` before reading `failed`). The task is not submitted.
+
+### refactor (round 6)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Resumes after the red amendment `a3d124f`
+(Codex) of `test/fixtures/transport-silence.js`, which round 5 asked for. The implementation of
+`trunk:adr-005-choose-the-run-directory-teardown-strategy` is the commit `2674083`
+(`src/transport.js`); this run changed no source, test or package file and made no commit on the task
+branch. It addresses the reasons of review round 5 (containment by check-then-change, and the outcome
+waiting for teardown), which the ADR replaces: the group ended on every path, the outcome never
+waiting for teardown, asynchronous `node:fs` only, the identity check kept.
+
+- In <worktree> at `a3d124f` (`git status --short` printed nothing): `npm test` → exit 0,
+  `tests 207`, `pass 207`, `fail 0`, `skipped 0`, with its closing `typecheck`. Round 5's one failure
+  (`keeps library stdout and stderr empty across transport paths`) passes with the amended fixture.
+- A search of `src/transport.js` for `Sync(` matched nothing; a search of `types/` for
+  `reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory` matched nothing.
+- Limits as in round 4: the check and the change stay separate calls, which the ADR accepts.
 
 ### For the retrospective
 
