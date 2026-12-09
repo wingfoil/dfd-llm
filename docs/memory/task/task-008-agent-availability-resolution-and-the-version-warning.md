@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-004-the-configuration-and-its-form-check, task-006-the-default-transport, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -141,6 +141,23 @@ Developer (Claude Sonnet 5.5). Reviewed `src/agents/index.js` and the step 11 ch
 cleanup: the `checkConfigForm` JSDoc still said steps 1 to 10; it now says 1 to 11 (commit
 `refactor(config): state steps 1 to 11 in the form check's JSDoc`). `npm test` exited 0, type
 checks included.
+
+Developer (Claude Sonnet 5.5), after the review park. In <worktree>, commit
+`refactor(agents): classify probe errors, add static validate, keep the form check's registry`:
+
+- **Probe error classification (whole class).** `run` in `src/agents/index.js` now catches only at
+  the transport invocation inside `withRunDirectory`: `ENOENT` and `ENOTDIR` give `not-found`; every
+  other rejection (`EACCES` and any other launch error) and every directory-setup error reaches the
+  caller unchanged.
+- **Override validation order (whole class).** The registry has `validate(request)`, which applies
+  the agent and model selection rules with no probe and no I/O and returns `agent-unknown`,
+  `model-unknown`, or the named agent and model; `resolve` calls it first, so both paths share one
+  rule.
+- **Probe cache lifetime.** `src/config.js` has `inspectConfig`, which creates one registry once
+  steps 1 to 3 pass, runs step 11 through it and returns `{ issues, registry }`; `checkConfigForm`
+  and the public `checkConfig` still return the issues only.
+- In <worktree>, `npm test` exited 0: 455 passing, 0 failing, type checks included. No test file
+  was changed.
 
 ### review
 
