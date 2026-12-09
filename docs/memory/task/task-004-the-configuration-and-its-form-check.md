@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, task-003-the-two-stage-answer-check, task-006-the-default-transport, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -346,6 +346,27 @@ Reject on these two findings.
   shows no Cases amendment after the ADR was accepted. Amend the Cases to include the
   decision's refusals, controls and step-skipping case. The tests already exercise these cases.
   `npx --no-install wingfoil memory amend --help` says the CLI requires the approver role.
+
+### refactor (round 4)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Answers review round 3 in `<worktree>`,
+commit `c2af985`.
+
+- **JSON compatibility.** `src/config.js` walks each value before a validator sees it
+  (`findNonJson`: a cycle through an alias, a non-finite number, a value that is not a string,
+  boolean, null, array or plain object; shared non-cyclic aliases pass). The class covered: each
+  call schema before compiling (`schema-invalid` at the defect), `error.default`
+  (`default-error-invalid`), each example's `input.state`, `input.parameters` and `output`
+  (`example-invalid`), every one at the pointer of the affected value; a defect stops the later
+  steps of the file as the other step failures do. A probe test (removed, not committed) on cyclic
+  aliases in a schema and in `error.default` returned those issues at `/input/state/properties/x` and
+  `/error/default/0`, without throwing.
+- **Cases (ADR traceability).** Not done by me: `memory amend` needs the approver role. The approver
+  amends the Cases to add the refusals, the two reference controls and the step-skipping case of
+  item 1 of `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage` (the tests
+  are in `test/config-schema-language.test.js`), and cyclic YAML values refused with the codes above.
+- Evidence: `npm test` in `<worktree>` exited 0: 418 pass, none fail or skipped, final typecheck
+  clean; `git status --short` there was empty.
 
 ### For the retrospective
 
