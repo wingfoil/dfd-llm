@@ -305,6 +305,37 @@ point in `src/run.js`, for the whole class of input parts that cannot be capture
   so the mutation fix stays.
 - `npm test` in <worktree>: exit 0, 496 tests pass, 0 fail, `typecheck` clean. `test/` untouched.
 
+### review (round 4)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed `bde02e1` for
+`trunk:task-009-one-call-input-override-run-and-outcome` against its Acceptance and Cases,
+`trunk:spec-001-dfd-llm-library-specification` §§ 3.2, 3.4, 5.2, 6.1–6.4 and 7.2–7.3,
+and `trunk:adr-005-choose-the-run-directory-teardown-strategy`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` exited 0 and reported `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0 and listed this review
+  with `record` evidence pending.
+- In <worktree>, `npm test` exited 0 with 496 passing tests and zero failures or skips.
+  `npm run typecheck` exited 0. `git diff --stat main...HEAD` listed `src/run.js` and
+  `test/run.test.js`. `git diff --check main...HEAD` and
+  `git diff --exit-code main...HEAD -- package.json package-lock.json src/index.js test/fixtures/claude-code`
+  exited 0. Python assertions comparing the manifest against the lockfile root and resolved
+  entries passed for all five exact direct dependency versions.
+- With temporary `test/task-009-review-probe.test.js`, `npm test` exited 1 with 505 passing,
+  two failing and zero skipped. The two pending-call mutation probes and all six input diagnostics probes
+  passed. The transport used the Claude Code 2.1.334 recordings or injected failures. A run
+  rejecting with an ordinary `Error` returned `agent-failed` with one attempt.
+- **Error handling.** A run and a version probe each rejected with a null-prototype object.
+  Both calls rejected with `TypeError: Cannot convert object to primitive value` from
+  `src/run.js:303–304`, via lines 271 and 230 respectively. The run rejection must return
+  `agent-failed` with the default error and one attempt under §§ 3.2, 3.4 and 6.4. The probe
+  branch must return its failure outcome with zero attempts. The same formatter also runs
+  during input capture and invocation and directory preparation at lines 210, 254 and 270.
+  Use a single reason formatter that always returns English text, with a fixed fallback
+  when reading or converting a thrown value fails. Preserve each caller's status and attempt
+  count.
+- The temporary test was removed. Live CLI behavior was not verified.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
