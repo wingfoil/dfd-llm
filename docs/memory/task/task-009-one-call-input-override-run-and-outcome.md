@@ -212,6 +212,37 @@ points in `src/run.js`, each for its whole class.
   The new branches (non-string `model` with unknown `agent`, keys with `/`, preparation failure,
   usage on failures) have no test yet: `test/` is the tester's, so a case for each is left to review.
 
+### review (round 2)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed `e569db3` for
+`trunk:task-009-one-call-input-override-run-and-outcome` against its Acceptance and Cases,
+`trunk:spec-001-dfd-llm-library-specification` §§ 3.2, 3.4, 6.1–6.4 and 7.2–7.3,
+and `trunk:adr-005-choose-the-run-directory-teardown-strategy`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` exited 0 and reported `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0 and listed this review
+  with `record` evidence pending.
+- In <worktree>, `npm test` on the committed branch exited 0 with 496 passing tests and zero
+  failures or skips. `npm run typecheck` exited 0. `git diff --stat main...HEAD` listed
+  `src/run.js` and `test/run.test.js`. `git diff --check main...HEAD` exited 0. The five direct
+  dependencies are pinned exactly. Python assertions comparing `package.json` with the root and
+  resolved package entries in `package-lock.json` exited 0.
+- With temporary `test/task-009-review-probe.test.js`, `npm test` exited 1 with 505 passing,
+  two failing, and zero skipped. Nine probes passed for the prior review findings. They checked
+  combined override issues, JSON Pointer escaping, inherited override fields, zero attempts when
+  prompt preparation throws, and reported usage on timeout, nonzero exit, signal exit, adapter
+  error, missing final text and an invalid answer. The probes used the Claude Code 2.1.334 recordings
+  and derived replies.
+- **Input validation and prompt consistency.** `src/run.js:195–211,225–231` validates the caller's
+  objects, awaits agent resolution, then serializes those same mutable objects. In both failing
+  probes, the caller changed a numeric state member and a numeric parameter member to strings
+  after starting the call. The recorded-response transport received both strings in the prompt
+  and the call returned `ok`. This occurred with fresh and cached availability. Sections 6.1
+  and 6.2 require the prompt to use the input that passed validation. Capture both inputs before
+  the asynchronous boundary, then validate and build the prompt from the same captured values.
+- The temporary probe was removed. `git status --short --branch` showed a clean task worktree.
+  Live CLI behavior was not verified.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
