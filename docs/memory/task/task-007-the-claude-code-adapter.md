@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: backlog
+status: in-progress
 ---
 
 ## Context
@@ -80,8 +80,9 @@ tokens: { input: number, output: number } | null }`.
 - Output that does not parse as JSON, or parses to anything but a non-null, non-array object, gives
   `{ finalText: null, sessionId: null, error: true, tokens: null }`.
 - The unknown-session flag of § 7.3, the grouped run and the resume are 0.2.0 and are not built.
-- **Open:** the order of the arguments (Execution Notes, `start (third run)`). The task is pulled
-  only once the approver has ruled on it.
+- **Ruled (N-029, approved):** the argument order of § 7.3 is the contract and `buildArgs` returns it
+  exactly; the comparison with `success.json` is of the same flags, each paired with its value, the
+  order between flags ignored, with the recording's model `sonnet`.
 
 ## Execution Notes
 
@@ -158,6 +159,15 @@ check execution-notes refuses red, green, refactor or review without a non-empty
   recording's model `sonnet`; reject = the recorded order is the contract, and § 7.3 and the
   Acceptance are amended to it.
 - No test and no code was written; <worktree> has no change.
+
+### start (fourth run, pulled)
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. The approver ruled the question of the
+  third run: approved (N-029). The order of § 7.3 is the contract; the Acceptance stands as written,
+  its "equal the invocation recorded" read as the same flags with their values, order between flags
+  ignored, model `sonnet`. Nothing is amended. The Design's open point is closed.
+- `memory submit task-007-the-claude-code-adapter` moves the task to `in-progress`; no code is
+  written in this step.
 
 ### For the retrospective
 
