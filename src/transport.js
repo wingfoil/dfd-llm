@@ -200,22 +200,46 @@ function release(handle, releases) {
 }
 
 /**
- * Holds a directory and reads which one it is.
+ * Holds a directory and reads which one it is. The identity is read from what was opened, so it
+ * stays the one the name led to even where the held path cannot be used.
  *
  * @param {Buffer} path The directory.
  * @param {Promise<void>[]} releases Where the close of a handle that is not kept is recorded.
- * @returns {Promise<{ handle: import('node:fs/promises').FileHandle, identity: string }>} The held
- * directory and its identity; it rejects where the system gives no way to work from a handle.
+ * @returns {Promise<{ handle?: import('node:fs/promises').FileHandle, identity: string }>} The
+ * identity, and the held directory where the system gives a way to work from it; it rejects when
+ * nothing could be opened.
  */
 async function hold(path, releases) {
   const handle = await open(path, HOLD);
+  let identity;
   try {
-    await stat(heldPath(handle));
-    return { handle, identity: identityOf(await handle.stat({ bigint: true })) };
+    identity = identityOf(await handle.stat({ bigint: true }));
   } catch (error) {
     release(handle, releases);
     throw error;
   }
+  try {
+    await stat(heldPath(handle));
+    return { handle, identity };
+  } catch {
+    release(handle, releases);
+    return { identity };
+  }
+}
+
+/**
+ * Reads the directory a name leads to, and checks it is the one `expected` names.
+ *
+ * @param {Buffer} path The name.
+ * @param {string | undefined} expected The identity it must have; `undefined` when none was read
+ * before.
+ * @returns {Promise<string | undefined>} The identity found, or `undefined` when it is not the
+ * expected one or not a directory.
+ */
+async function nameIdentity(path, expected) {
+  const stats = await lstat(path, { bigint: true });
+  const identity = identityOf(stats);
+  return stats.isDirectory() && (expected === undefined || expected === identity) ? identity : undefined;
 }
 
 /** A directory of a run tree, as teardown found it. */
@@ -271,15 +295,16 @@ async function findRunDirectory(directory) {
   const path = Buffer.from(directory);
   /** @type {Promise<void>[]} */
   const releases = [];
+  /** @type {{ handle?: import('node:fs/promises').FileHandle, identity: string } | undefined} */
+  let held;
   if (process.platform === 'linux') {
-    try {
-      const { handle, identity } = await hold(path, releases);
-      return new TreeDirectory(path, identity, handle, undefined, releases);
-    } catch {
-      // Without a handle it is known by its identity alone.
-    }
+    held = await hold(path, releases).catch(() => undefined);
   }
-  const identity = await lstat(path, { bigint: true }).then(identityOf, () => undefined);
+  if (held?.handle !== undefined) {
+    return new TreeDirectory(path, held.identity, held.handle, undefined, releases);
+  }
+  // Without a handle the name is checked against what was opened, if anything was.
+  const identity = await nameIdentity(path, held?.identity).catch(() => undefined);
   return new TreeDirectory(path, identity, undefined, undefined, releases);
 }
 
@@ -318,30 +343,29 @@ async function emptyDirectory(directory) {
  */
 async function removeEntry(parent, name) {
   const path = Buffer.concat([parent.inside, Buffer.from('/'), name]);
-  if (parent.handle === undefined) {
-    const stats = await lstat(path, { bigint: true });
-    if (stats.isDirectory()) {
-      await removeDirectory(new TreeDirectory(path, identityOf(stats), undefined, parent));
-      return;
-    }
-  } else {
+  /** @type {{ handle?: import('node:fs/promises').FileHandle, identity: string } | undefined} */
+  let held;
+  let notDirectory = false;
+  if (parent.handle !== undefined) {
     // A handle is held or not per directory. Only `ENOTDIR`, which a link gives too, says that the
     // entry is not a directory; any other failure leaves it to the walk that holds no handle.
-    let unavailable = false;
-    const held = await hold(path, parent.releases).catch((error) => {
-      unavailable = error.code !== 'ENOTDIR';
+    held = await hold(path, parent.releases).catch((error) => {
+      notDirectory = error.code === 'ENOTDIR';
       return undefined;
     });
-    if (held !== undefined) {
-      await removeDirectory(new TreeDirectory(path, held.identity, held.handle, parent));
+  }
+  if (held?.handle !== undefined) {
+    await removeDirectory(new TreeDirectory(path, held.identity, held.handle, parent));
+    return;
+  }
+  if (!notDirectory) {
+    // Not held: the name is checked against what was opened, if anything was.
+    const stats = await lstat(path, { bigint: true });
+    if (stats.isDirectory()) {
+      const identity = await nameIdentity(path, held?.identity);
+      if (identity === undefined) throw new Error('no longer the directory that was found');
+      await removeDirectory(new TreeDirectory(path, identity, undefined, parent));
       return;
-    }
-    if (unavailable) {
-      const stats = await lstat(path, { bigint: true });
-      if (stats.isDirectory()) {
-        await removeDirectory(new TreeDirectory(path, identityOf(stats), undefined, parent));
-        return;
-      }
     }
   }
   await parent.change(() => unlink(path));
@@ -358,8 +382,24 @@ async function removeDirectory(directory) {
     await emptyDirectory(directory).catch(() => {});
     await directory.change(() => rmdir(directory.path));
   } finally {
-    if (directory.handle !== undefined) release(directory.handle, directory.releases);
+    // The run directory's handle is kept for its status, until `removeRunDirectory` has read it.
+    if (directory.handle !== undefined && directory.parent !== undefined) {
+      release(directory.handle, directory.releases);
+    }
   }
+}
+
+/**
+ * Whether the directory that was found is gone, wherever its name now leads: a held directory with
+ * no link left was deleted, one that was moved still has its link. Without a handle that cannot be
+ * told, and the directory counts as left.
+ *
+ * @param {TreeDirectory} directory The run directory.
+ * @returns {Promise<boolean>} `true` only when its deletion is confirmed.
+ */
+async function isDeleted({ handle }) {
+  if (handle === undefined) return false;
+  return handle.stat({ bigint: true }).then(({ nlink }) => nlink === 0n, () => false);
 }
 
 /**
@@ -367,10 +407,12 @@ async function removeDirectory(directory) {
  *
  * @param {TreeDirectory} directory The run directory.
  * @returns {Promise<{ removed: boolean }>} It resolves when the removal ends and every handle held
- * for it is closed; `removed` is `true` when the run directory is gone.
+ * for it is closed; `removed` is `true` when the run directory is confirmed gone, whoever removed it,
+ * and `false` when it is left or was moved.
  */
 async function removeRunDirectory(directory) {
-  const removed = await removeDirectory(directory).then(() => true, () => false);
+  const removed = await removeDirectory(directory).then(() => true, () => isDeleted(directory));
+  if (directory.handle !== undefined) release(directory.handle, directory.releases);
   // Closes are recorded as they start; each is waited for, whatever it ends with.
   await Promise.all(directory.releases);
   return { removed };
