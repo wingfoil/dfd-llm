@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, task-003-the-two-stage-answer-check, task-006-the-default-transport, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: backlog
+status: in-progress
 ---
 
 ## Context
@@ -81,11 +81,63 @@ Reading the configuration directory, the two meta-schemas and `checkConfig` step
 
 <!-- Filled at the start of the work. -->
 
+Two new files in the package, one new module, and `checkConfig` in `src/index.js` made real. The
+names are internal and no contract, except `configSchemaPath`, `callSchemaPath` and `checkConfig`,
+which `src/index.js` already exports (`trunk:spec-001-dfd-llm-library-specification` § 3.5, § 3.8).
+
+| Piece | Does |
+|---|---|
+| `schemas/config.schema.json` | the meta-schema of § 4.2: draft 2020-12, `additionalProperties: false` at every level the library defines, `format` const 1, `agents[].id` enum `claude-code`/`codex`, `timeout-ms` 1000..3600000, `models` non-empty, unique, non-empty strings; no union `type` |
+| `schemas/call.schema.json` | the meta-schema of § 4.3: required `format`, `id` (the call-id pattern), `prompt`, `input.state`, `input.parameters`, `result.schema`, `error.schema`, `error.default`; a schema is `type: [object, boolean]` written as `anyOf` of two single-type branches, unconstrained in content |
+| `src/config.js` | `checkConfig`'s body, split in the steps of § 5.1: reading (UTF-8, `\r\n` to `\n`, `calls/` listing of `.yaml` files only, files only, sorted with `compareCodeUnits`), then steps 1–10 |
+| `src/index.js` | `checkConfig` delegates to `src/config.js`; the exported paths do not change |
+
+- **Reading.** `node:fs/promises`; a missing `configDir`, `dfd-llm.yaml` or `calls/` (`ENOENT`,
+  `ENOTDIR`) is not an I/O error, any other error rejects. YAML is parsed with `yaml` (already a
+  dependency) in a mode that makes a duplicate key a parse error, so it is `yaml-invalid`.
+- **Meta-schemas** are compiled once per call of `checkConfig` with `createStrictValidator()`
+  (`strict: true`, `strictTypes: true`, § 5.4); their errors go through `errorsToIssues` with the
+  file and an empty pointer prefix, giving `form-invalid`.
+- **Order and skipping.** Per file: parse, form, then the file's own steps; a file that failed an
+  earlier step is skipped for the later ones (steps 3, 8, 9 need a valid config; steps 5–8 need a
+  call that matched its meta-schema and whose schemas compiled; step 7 needs step 6 and the input
+  schemas to be sound). Step 9 considers only the ids of the call files found, whatever their own
+  state; step 10 is `no-calls` when no `.yaml` file is listed. `config-missing` ends the check with
+  one issue (step 1), as the case lists it.
+- **Step 5** compiles each of `input.state`, `input.parameters`, `result.schema`, `result.state`,
+  `error.schema` with `compileCallSchema`, each as its own root; a thrown compile error becomes one
+  `schema-invalid` at the schema's pointer.
+- **Step 7** checks an example's `input` against `input.state` and `input.parameters`
+  (`/examples/<i>/input/…`) and its `output` with `checkAnswerValue` of `src/answer.js`, whose paths
+  it prefixes with `/examples/<i>/output`; an `example-invalid` replaces the `form-invalid` and
+  `json-invalid` code of those issues.
+- **Step 8** resolves the agent as `options.agent`, else the first configured; `model-unknown` is at
+  `/options/model`, `agent-unknown` at `/options/agent`. **Step 9** uses `/sessions/<i>/calls/<j>`.
+- **Result.** The issues are joined and sorted with `sortIssues`; `file` is `dfd-llm.yaml` or
+  `calls/<name>.yaml`, `/`-separated. Step 11 is not here (`trunk:task-008-agent-availability-resolution-and-the-version-warning`).
+- **Tests.** `test/config.test.js` builds each case in a temporary directory (the Cases list, one
+  directory per case), asserting `file`, `path`, `code`, `severity`; `test/schemas.test.js` compiles
+  both meta-schemas with `strict: true`, `strictTypes: true` and a logger that records warnings;
+  stdout and stderr are checked empty by the suite as in the existing tests.
+- **Unverified:** the exact pointer of an example's input error when `input` fails on `state`
+  versus `parameters` (taken as `/examples/<i>/input/state/…`); red fixes it.
+
 ## Execution Notes
 
 <!-- Every dev-loop step adds its own entry, a heading that starts with the step's name
 (`### red`, `### green (round 2)`): what it did, the commands it ran and their evidence. The bound
 check execution-notes refuses red, green, refactor or review without a non-empty entry. -->
+
+### start
+
+- Developer (Claude Sonnet, `claude-sonnet-5-5`). Pulled the task and wrote its Design; no code and
+  no test.
+- Needs, by the `status:` line of each file under `docs/memory/`:
+  task-001, task-002, task-003 and task-006 `done`; `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`
+  `ready`.
+- Limit of `in-progress` (2) and `in-review` (1): no task of `docs/memory/task/` had either status
+  before this one.
+- Move: `npx --no-install wingfoil memory submit task-004-the-configuration-and-its-form-check`.
 
 ### For the retrospective
 
