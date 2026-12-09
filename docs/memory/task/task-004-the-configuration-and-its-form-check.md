@@ -303,6 +303,50 @@ that suite (15 cases); no test was touched and `src/` needed no change, since th
 - Evidence: `npm test` in `<worktree>` exited 0: 418 tests pass, none fail, cancelled or skipped,
   final typecheck clean; `git status --short` there was empty.
 
+### review (round 3)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
+`trunk:task-004-the-configuration-and-its-form-check` at `eac866e` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` §§ 3.5, 3.8, 4 and 5, and
+`trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` exited 0 and returned `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0 and selected review
+  with record evidence pending.
+- In <worktree>, `npm test` exited 0 with 418 passing tests and zero failures or skips,
+  including the 15 public cases from the red amendment, both strict meta-schema compilations and
+  the configuration output-silence test. `npm run typecheck` and
+  `git diff --check 45620bc^..HEAD` exited 0.
+- All five dependency versions in `package.json` lines 33–41 match the lockfile's root declarations
+  and resolved versions at lines 11–19, 78–79, 442–443, 1653–1654, 1731–1732 and 1757–1758.
+  `git diff --name-only 45620bc^..HEAD -- package.json package-lock.json README.md` returned no paths.
+- `git diff 1447cfb..HEAD -- src/config.js schemas/config.schema.json` shows the earlier fixes
+  for duplicate-ID handling, call listing and I/O handling, and reporting session existence
+  and cross-group membership independently. The 12 refusals, both reference controls and
+  the step-skipping case appear in `test/config-schema-language.test.js` lines 46–123.
+  The original anchor and independent-root cases remain in `test/config.test.js` lines 197–207.
+  `git diff 45620bc..HEAD -- test/config.test.js test/schemas.test.js test/fixtures/config-silence.js`
+  exited 0 with no output.
+
+Reject on these two findings.
+
+- **JSON input validation.** The pinned YAML decoder resolves an alias to the same collection
+  (`node_modules/yaml/dist/nodes/Alias.js` lines 73–81 and `YAMLSeq.js` lines 70–77), so a call
+  file can supply cyclic data. `schemas/call.schema.json` lines 40–62 leave default and example
+  values to later checks. `src/config.js` lines 280–307 passes them to validators without checking
+  that they are JSON values. A recursive schema can throw during validation, and an unconstrained
+  schema can accept a cycle. Source inspection covers the default, both example input members
+  and the example output. The suite does not exercise cyclic data. Check JSON compatibility at
+  the value boundary before calling those validators and report a configuration issue at the
+  affected value, keeping the rejection contract of specification § 3.5.
+- **ADR traceability.** Item 1 of
+  `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage` requires the task's
+  Cases to carry the new checks. The Cases above still list only the original schema rows, and
+  `npx --no-install wingfoil memory history task-004-the-configuration-and-its-form-check`
+  shows no Cases amendment after the ADR was accepted. Amend the Cases to include the
+  decision's refusals, controls and step-skipping case. The tests already exercise these cases.
+  `npx --no-install wingfoil memory amend --help` says the CLI requires the approver role.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
