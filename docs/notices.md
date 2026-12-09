@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-decision-log.approve@decision-log:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases -->
+### N-043 · 2026-12-09 · trunk:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-09T19:22:36Z
+- **Line:** trunk
+- **Element:** trunk:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases
+- **Reason:** origin-decision-log.approve@decision-log:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases waits for the approver
+- **Ready:** yes
+- **Head:** f7d8b6f1
+- **Evidence:** no run recorded on this element
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-043 --reason 'Approved origin-decision-log.approve@decision-log:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases at f7d8b6f1: no run recorded on this element'`
+
 ## Closed
 
 <!-- runner:closed -->
