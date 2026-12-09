@@ -26,17 +26,36 @@ function invocation(cwd, mode, { args = [], ...overrides } = {}) {
   };
 }
 
+function observeRunDirectory(use) {
+  const teardowns = [];
+  const outcome = withRunDirectory(use, {
+    onTeardown(done) {
+      teardowns.push(done);
+    },
+  });
+  return { outcome, teardowns };
+}
+
+function teardownDone({ teardowns }) {
+  assert.equal(teardowns.length, 1, 'onTeardown was called once before the outcome settled');
+  const [done] = teardowns;
+  assert.ok(done instanceof Promise, 'onTeardown received a promise');
+  return done;
+}
+
 async function inRunDirectory(use) {
   let directory;
+  const run = observeRunDirectory(async (cwd) => {
+    directory = cwd;
+    assert.equal(await realpath(dirname(cwd)), await realpath(tmpdir()));
+    assert.deepEqual(await readdir(cwd), []);
+    return use(cwd);
+  });
   try {
-    return await withRunDirectory(async (cwd) => {
-      directory = cwd;
-      assert.equal(await realpath(dirname(cwd)), await realpath(tmpdir()));
-      assert.deepEqual(await readdir(cwd), []);
-      return use(cwd);
-    });
+    return await run.outcome;
   } finally {
     assert.ok(directory, 'the directory callback was called');
+    assert.equal((await teardownDone(run)).removed, true);
     assert.equal(existsSync(directory), false, 'the run directory was removed');
   }
 }
@@ -137,6 +156,30 @@ test('rejects a missing executable and removes the working directory', async () 
 
 const linuxOnly = { skip: process.platform !== 'linux' };
 
+test('kills a lingering group member before resolving a clean exit', linuxOnly, async (t) => {
+  const directory = await fs.mkdtemp(join(tmpdir(), 'dfd-llm-exit-group-'));
+  t.after(() => removeFixture(directory));
+  const kill = t.mock.method(process, 'kill');
+
+  const result = await defaultTransport(invocation(directory, 'parent-exits'));
+  const groupPid = fixturePid(result.stdout);
+  const groupKilled = kill.mock.calls.some(({ arguments: [pid, signal], result }) =>
+    pid === -groupPid && signal === 'SIGKILL' && result === true);
+  if (!groupKilled) {
+    t.after(() => {
+      try {
+        process.kill(-groupPid, 'SIGKILL');
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error;
+      }
+    });
+  }
+
+  assert.deepEqual(result, { exitCode: 0, stdout: `${groupPid}\n`, stderr: '', timedOut: false });
+  // The ADR allows settlement after delivery of SIGKILL, before the member is reaped.
+  assert.ok(groupKilled, 'SIGKILL was sent to the lingering group before settlement');
+});
+
 function mockFilesystem(t, name, wrap) {
   const mocked = t.mock.method(fs, name, wrap(fs[name]));
   syncBuiltinESMExports();
@@ -182,7 +225,7 @@ async function checkArtifactCleanup(t, { mode, exitCode, rejects }, artifacts, m
   const error = new Error('original callback rejection');
   let directory;
   let result;
-  const call = withRunDirectory(async (cwd) => {
+  const run = observeRunDirectory(async (cwd) => {
     directory = cwd;
     const output = join(cwd, 'artifacts/output.txt');
     const nested = join(cwd, 'artifacts/nested');
@@ -202,8 +245,10 @@ async function checkArtifactCleanup(t, { mode, exitCode, rejects }, artifacts, m
     return result;
   });
 
-  if (rejects) await assert.rejects(call, (cause) => cause === error);
-  else assert.strictEqual(await call, result);
+  if (rejects) await assert.rejects(run.outcome, (cause) => cause === error);
+  else assert.strictEqual(await run.outcome, result);
+  const { removed } = await teardownDone(run);
+  assert.equal(removed, mustRemove || !existsSync(directory));
   if (mustRemove) await assert.rejects(fs.lstat(directory), { code: 'ENOENT' });
 }
 
@@ -236,7 +281,7 @@ for (const handles of ['with handles', 'without handles']) {
     await fs.chmod(outsideFile, 0o400);
 
     let directory;
-    await withRunDirectory(async (cwd) => {
+    const run = observeRunDirectory(async (cwd) => {
       directory = cwd;
       t.after(() => removeFixture(cwd));
       await fs.mkdir(join(cwd, 'nested'));
@@ -247,6 +292,8 @@ for (const handles of ['with handles', 'without handles']) {
       await fs.symlink(outsideFile, join(cwd, 'outside-file'));
     });
 
+    await run.outcome;
+    assert.equal((await teardownDone(run)).removed, true);
     await assertSentinel(outside, 'outside output');
     assert.equal((await fs.stat(outsideFile)).mode & 0o777, 0o400);
     await assert.rejects(fs.lstat(directory), { code: 'ENOENT' });
@@ -261,7 +308,7 @@ for (const handles of ['with handles', 'without handles']) {
     let directory;
     let replacement;
 
-    const result = await withRunDirectory(async (cwd) => {
+    const run = observeRunDirectory(async (cwd) => {
       directory = cwd;
       t.after(() => removeFixture(cwd, [cwd]));
       await fs.writeFile(join(cwd, 'sentinel'), 'original run output');
@@ -272,7 +319,8 @@ for (const handles of ['with handles', 'without handles']) {
       return expected;
     });
 
-    assert.strictEqual(result, expected);
+    assert.strictEqual(await run.outcome, expected);
+    assert.equal((await teardownDone(run)).removed, false);
     await assertSentinel(moved, 'original run output');
     assert.ok(existsSync(directory), 'the replacement directory still exists');
     assert.equal((await fs.lstat(directory)).ino, replacement.ino, 'the replacement inode was preserved');
@@ -306,13 +354,15 @@ test('preserves a subdirectory moved out of the run after teardown opens it', li
     return handle;
   });
 
-  await withRunDirectory(async (cwd) => {
+  const run = observeRunDirectory(async (cwd) => {
     original = join(cwd, 'held-subdirectory');
     t.after(() => removeFixture(cwd, [original]));
     await fs.mkdir(original);
     await fs.writeFile(join(original, 'sentinel'), 'moved subdirectory output');
   });
 
+  await run.outcome;
+  assert.equal((await teardownDone(run)).removed, false);
   assert.ifError(moveError);
   assert.ok(replacement, 'the subdirectory was moved after it was opened');
   await assertSentinel(moved, 'moved subdirectory output');
@@ -321,6 +371,23 @@ test('preserves a subdirectory moved out of the run after teardown opens it', li
   assert.equal(current.ino, replacement.ino, 'the replacement directory was preserved');
   assert.deepEqual(await fs.readdir(original), []);
 });
+
+async function assertDeliveredWhilePending(run, expected, rejects, started, operation) {
+  const delivered = rejects
+    ? assert.rejects(run.outcome, (cause) => cause === expected)
+    : run.outcome.then((value) => assert.strictEqual(value, expected));
+  const waiting = Symbol('waiting for teardown I/O');
+
+  // Once the call is held, let the outcome continuations run before reporting a delay.
+  const outcome = await Promise.race([delivered, started.then(() => setImmediate(waiting))]);
+  assert.notEqual(outcome, waiting, `the outcome waited for ${operation}`);
+
+  // Teardown can reach this operation after the outcome has already settled.
+  assert.equal(await Promise.race([
+    started.then(() => true),
+    teardownDone(run).then(() => false),
+  ]), true, `teardown reached ${operation}`);
+}
 
 for (const teardown of ['stops', 'fails']) {
   for (const rejects of [false, true]) {
@@ -355,7 +422,7 @@ for (const teardown of ['stops', 'fails']) {
         }
 
         const expected = rejects ? new Error('original callback error') : { output: 'original result' };
-        const call = withRunDirectory(async (cwd) => {
+        const run = observeRunDirectory(async (cwd) => {
           t.after(() => removeFixture(cwd));
           if (teardown === 'stops') {
             const moved = `${cwd}-moved`;
@@ -369,25 +436,53 @@ for (const teardown of ['stops', 'fails']) {
           if (rejects) throw expected;
           return expected;
         });
-        const delivered = call.then((result) => ({ result }), (error) => ({ error }));
-        const waitingForClose = Symbol('waiting for close');
 
         try {
-          // Give the outcome continuations a turn while closing a handle remains blocked.
-          const outcome = await Promise.race([
-            delivered,
-            closeStarted.promise.then(() => setImmediate(waitingForClose)),
-          ]);
-          assert.ok(terminal, 'teardown encountered the changed name or I/O failure');
-          assert.notEqual(outcome, waitingForClose, 'the outcome waited for teardown to close a handle');
-          assert.strictEqual(rejects ? outcome.error : outcome.result, expected);
+          await assertDeliveredWhilePending(run, expected, rejects, closeStarted.promise, 'closing a handle');
         } finally {
           releaseClose.resolve();
-          await delivered;
+          await run.outcome.catch(() => {});
+          await run.teardowns[0];
           await Promise.all(pendingCloses);
         }
       });
   }
+}
+
+for (const rejects of [false, true]) {
+  test(`delivers the original ${rejects ? 'error' : 'result'} while a directory read stalls before EIO`,
+    linuxOnly, async (t) => {
+      const readStarted = Promise.withResolvers();
+      const releaseRead = Promise.withResolvers();
+      let callbackDone = false;
+
+      for (const name of ['readdir', 'opendir']) {
+        mockFilesystem(t, name, (read) => async (...args) => {
+          if (!callbackDone) return read(...args);
+          readStarted.resolve();
+          await releaseRead.promise;
+          throw Object.assign(new Error('fixture cannot read run directory'), { code: 'EIO' });
+        });
+      }
+
+      const expected = rejects ? new Error('original callback error') : { output: 'original result' };
+      const run = observeRunDirectory(async (cwd) => {
+        t.after(() => removeFixture(cwd));
+        await fs.writeFile(join(cwd, 'output.txt'), 'run output');
+        callbackDone = true;
+        if (rejects) throw expected;
+        return expected;
+      });
+
+      try {
+        await assertDeliveredWhilePending(run, expected, rejects, readStarted.promise, 'reading a directory');
+      } finally {
+        releaseRead.resolve();
+        await run.outcome.catch(() => {});
+        await run.teardowns[0];
+      }
+      assert.equal((await teardownDone(run)).removed, false);
+    });
 }
 
 test('keeps library stdout and stderr empty across transport paths', () => {

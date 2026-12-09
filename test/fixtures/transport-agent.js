@@ -65,6 +65,21 @@ switch (mode) {
     writeSync(2, `${signal}\n`);
     break;
   }
+  case 'parent-exits': {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), 'lingering-child'], {
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    });
+    await once(child, 'message');
+    child.disconnect();
+    child.unref();
+    writeSync(1, `${process.pid}\n`);
+    break;
+  }
+  case 'lingering-child':
+    process.on('SIGTERM', () => {});
+    waitForSignal();
+    process.send('ready');
+    break;
   case 'child':
     writeSync(1, `${process.pid}\n`);
     waitForSignal();
