@@ -125,27 +125,31 @@ async function listCalls(configDir) {
     if (missingCodes.has(/** @type {NodeJS.ErrnoException} */ (error).code ?? '')) return [];
     throw error;
   }
+  const candidates = entries
+    .filter((entry) => entry.name.endsWith(yamlSuffix))
+    .sort((first, second) => compareCodeUnits(first.name, second.name));
   const names = [];
-  for (const entry of entries) {
-    if (!entry.name.endsWith(yamlSuffix)) continue;
+  for (const entry of candidates) {
     if (entry.isFile() || (entry.isSymbolicLink() && (await isFile(join(directory, entry.name))))) {
       names.push(entry.name);
     }
   }
-  return names.sort(compareCodeUnits);
+  return names;
 }
 
 /**
  * Tells whether a path leads to a file.
  *
  * @param {string} path The path.
- * @returns {Promise<boolean>} `false` when it leads to nothing or to another kind of entry.
+ * @returns {Promise<boolean>} `false` when it leads to nothing or to another kind of entry; any
+ *   error other than a missing path rejects.
  */
 async function isFile(path) {
   try {
     return (await stat(path)).isFile();
-  } catch {
-    return false;
+  } catch (error) {
+    if (missingCodes.has(/** @type {NodeJS.ErrnoException} */ (error).code ?? '')) return false;
+    throw error;
   }
 }
 
@@ -183,6 +187,13 @@ function checkConfigFile(value, matches, issues) {
   const config = /** @type {Json} */ (value);
   /** @type {Json[]} */
   const agents = config.agents;
+  /** @type {Json[]} */
+  const sessions = config.sessions ?? [];
+  // Step 2 ends with the repeated session id, which no meta-schema can compare by member; step 3
+  // and the checks that need a form-valid configuration come only after it.
+  const before = issues.length;
+  reportDuplicates(sessions.map((session) => session.id), (index) => jsonPointer('sessions', index, 'id'), 'session', issues);
+  if (issues.length > before) return 'invalid';
   agents.forEach((agent, index) => {
     if (!agent.models.includes(agent['default-model'])) {
       issues.push(
@@ -191,10 +202,6 @@ function checkConfigFile(value, matches, issues) {
       );
     }
   });
-  reportDuplicates(agents.map((agent) => agent.id), (index) => jsonPointer('agents', index, 'id'), 'agent', issues);
-  /** @type {Json[]} */
-  const sessions = config.sessions ?? [];
-  reportDuplicates(sessions.map((session) => session.id), (index) => jsonPointer('sessions', index, 'id'), 'session', issues);
   return config;
 }
 
@@ -351,9 +358,10 @@ function checkSessions(sessions, callIds, issues) {
       const path = jsonPointer('sessions', group, 'calls', index);
       if (!callIds.has(callId)) {
         issues.push(issueOf(configFile, path, 'session-call-unknown', `expected the id of a call file: ${callId}`));
-      } else if (groupOf.has(callId) && groupOf.get(callId) !== group) {
+      }
+      if (groupOf.has(callId) && groupOf.get(callId) !== group) {
         issues.push(issueOf(configFile, path, 'session-call-duplicate', `expected ${callId} in one group only`));
-      } else {
+      } else if (!groupOf.has(callId)) {
         groupOf.set(callId, group);
       }
     });

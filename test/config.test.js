@@ -272,6 +272,46 @@ checkCase('reports an unknown session call and a call in two groups', (files) =>
   issue(configFile, '/sessions/1/calls/0', 'session-call-duplicate'),
 ]);
 
+checkCase('reports an unknown call named in two groups with both defects', (files) => {
+  files[configFile].sessions = [
+    { id: 'calculator', calls: ['ghost'] },
+    { id: 'second', calls: ['ghost'] },
+  ];
+}, [
+  issue(configFile, '/sessions/0/calls/0', 'session-call-unknown'),
+  issue(configFile, '/sessions/1/calls/0', 'session-call-duplicate'),
+  issue(configFile, '/sessions/1/calls/0', 'session-call-unknown'),
+]);
+
+checkCase('reports a repeated agent id as a form error and runs no dependent check', (files) => {
+  const config = files[configFile];
+  config.agents[1] = { ...config.agents[0], 'default-model': 'unlisted' };
+  files[callFile].options = { agent: 'claude-code', model: 'unlisted' };
+}, [issue(configFile, '/agents', 'form-invalid')]);
+
+checkCase('reports a repeated session id as a form error and runs no dependent check', (files) => {
+  const config = files[configFile];
+  config.agents[0]['default-model'] = 'unlisted';
+  config.sessions = [{ id: 'calculator', calls: ['add'] }, { id: 'calculator', calls: ['ghost'] }];
+  files[callFile].options = { agent: 'other', model: 'unlisted' };
+}, [issue(configFile, '/sessions/1/id', 'form-invalid')]);
+
+for (const [description, schema] of [
+  ['a $dynamicRef', { $dynamicRef: '#/$defs/value', $defs: { value: { type: 'string' } } }],
+  ['a $dynamicAnchor', { $dynamicAnchor: 'node', type: 'string' }],
+  ['a __proto__ member name in a schema map', JSON.parse('{"properties":{"__proto__":{"type":"string"}}}')],
+  ['a reference to another resource', { $ref: 'https://schemas.example.test/other' }],
+  ['a reference that is not a JSON Pointer', { $ref: '#value', type: 'string' }],
+  ['a reference that does not resolve', { $ref: '#/$defs/missing' }],
+  ['a reference cycle that consumes no instance', { $defs: { loop: { $ref: '#/$defs/loop' } }, $ref: '#/$defs/loop' }],
+  ['an $id that is not at the root', { properties: { name: { $id: 'https://schemas.example.test/name', type: 'string' } } }],
+]) {
+  checkCase(`reports ${description} in a call schema as schema-invalid at its location`, (files) => {
+    files[callFile].result.schema = schema;
+    files[callFile].examples = [];
+  },[issue(callFile, '/result/schema', 'schema-invalid')]);
+}
+
 checkCase('recognizes session call ids by the files found even if a call fails validation', (files) => {
   files[configFile].sessions = [{ id: 'calculator', calls: ['add'] }];
   files[callFile] = 'format: [\n';
