@@ -188,6 +188,18 @@ Acceptance, Cases and Design and `trunk:spec-001-dfd-llm-library-specification` 
 - `git diff --exit-code -- test/fixtures/claude-code/success.json` and `git diff --cached --check`
   in <worktree> exited 0. The staged change was `test/claude-code.test.js` alone.
 
+### green
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Commit `444a2ff` adds
+`src/agents/claude-code.js` in <worktree> for `trunk:task-007-the-claude-code-adapter`: `buildArgs`
+returns the arguments in the order of spec § 7.3, each flag commented with the § 7.1 property it
+meets; `parseOutput` reads the output as the Design says and never throws for a string. It imports
+nothing and `src/index.js` is unchanged. No test was edited.
+
+- `npm test` in <worktree> exited 0: 193 tests, 193 pass, 0 fail (the 21 cases of
+  `test/claude-code.test.js` included), then `npm run typecheck` (`tsc --noEmit`) ran without error.
+- `git status --short` in <worktree> after the commit: no change.
+
 ### For the retrospective
 
 - A block notice (N-013) was closed as solved while the change it names was not on `main`; the
