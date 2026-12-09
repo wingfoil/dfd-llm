@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, task-003-the-two-stage-answer-check, task-006-the-default-transport, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -177,6 +177,15 @@ Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Commit `e847786` in 
   says each at most once; JSON Schema cannot compare by member).
 - Evidence: `npm test` in `<worktree>` exited 0: 403 tests pass, none fail or skipped, and the final
   typecheck is clean (before this commit: 54 failing).
+
+### refactor
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Commit `1447cfb` in `<worktree>`: the
+call listing in `src/config.js` is sorted with the existing `compareCodeUnits` of `src/json.js`
+instead of an inline comparator. No behaviour change, no test changed.
+
+- Evidence: `npm test` in `<worktree>` exited 0 after the change: 403 tests pass, none fail or
+  skipped, final typecheck clean.
 
 ### For the retrospective
 
