@@ -7,7 +7,8 @@ contributor: ""        # optional — who originated this contribution, if not t
 credit: ""             # optional — free-text credit note
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
 id: dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
-status: in-discussion
+status: draft
+rejection_reason: "cd ~/Workspaces/wingfoil_project/runner-lines/wingfoil-benchmark-trunk && git push \"$(git remote get-url origin)\" main && git fetch origin"
 ---
 
 ## Context
