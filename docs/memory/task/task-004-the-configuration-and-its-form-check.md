@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, task-003-the-two-stage-answer-check, task-006-the-default-transport, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -186,6 +186,26 @@ instead of an inline comparator. No behaviour change, no test changed.
 
 - Evidence: `npm test` in `<worktree>` exited 0 after the change: 403 tests pass, none fail or
   skipped, final typecheck clean.
+
+### refactor (round 2)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Answers the review's four points in
+`<worktree>`, in one commit on the branch.
+
+- **Form before dependent checks.** `schemas/config.schema.json` refuses a repeated agent id (the set
+  is finite: `contains` with `maxContains: 1` per id, at `/agents`). The repeated session id, which
+  no meta-schema can compare by member, now ends step 2 and returns `'invalid'` before step 3, so
+  steps 8 and 9 and the default-model check do not run on it.
+- **Filesystem.** `listCalls` sorts the `.yaml` candidates before any per-entry I/O; `isFile`
+  swallows only `ENOENT`/`ENOTDIR`, as `readText` and `readdir` do.
+- **Sessions.** Existence and group membership are tracked independently: an unknown id in two
+  groups gets `session-call-unknown` and `session-call-duplicate`.
+- **Coverage.** `test/config.test.js` adds public-entry cases: `$dynamicRef`, `$dynamicAnchor`,
+  `__proto__` member name, foreign `$ref`, non-pointer `$ref`, unresolved `$ref`, an in-place
+  `$ref` cycle and a nested `$id`, each `schema-invalid` at `/result/schema`; a repeated agent id and
+  a repeated session id (each with no dependent issue); the unknown call in two groups.
+- Evidence: `npm test` in `<worktree>` exited 0: 414 tests pass, none fail or skipped;
+  `npm run typecheck` exited 0.
 
 ### review
 
