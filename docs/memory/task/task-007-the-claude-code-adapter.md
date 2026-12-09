@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -198,6 +198,18 @@ nothing and `src/index.js` is unchanged. No test was edited.
 
 - `npm test` in <worktree> exited 0: 193 tests, 193 pass, 0 fail (the 21 cases of
   `test/claude-code.test.js` included), then `npm run typecheck` (`tsc --noEmit`) ran without error.
+- `git status --short` in <worktree> after the commit: no change.
+
+### refactor
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. The green code of
+`src/agents/claude-code.js` was read against the Design and the directives `code-quality` and
+`project-documentation`: no duplication, no unused code, every export and helper typed. The one change
+is a description on the JSDoc of the helper `count` (commit in <worktree>); behaviour and tests are
+untouched.
+
+- `npm test` in <worktree> exited 0: 193 tests, 193 pass, 0 fail, then `npm run typecheck` ran
+  without error.
 - `git status --short` in <worktree> after the commit: no change.
 
 ### For the retrospective
