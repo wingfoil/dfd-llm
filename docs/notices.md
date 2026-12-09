@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-007-establish-the-public-configuration-schema-acceptance-coverage -->
+### N-036 · 2026-12-09 · trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-09T11:25:13Z
+- **Line:** trunk
+- **Element:** trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage
+- **Reason:** origin-adr.approve@adr:adr-007-establish-the-public-configuration-schema-acceptance-coverage waits for the approver
+- **Ready:** yes
+- **Head:** 65baf2a7
+- **Evidence:** run adr-007-establish-the-public-configuration-schema-acceptance-coverage/capture/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-036 --reason 'Approved origin-adr.approve@adr:adr-007-establish-the-public-configuration-schema-acceptance-coverage at 65baf2a7: run adr-007-establish-the-public-configuration-schema-acceptance-coverage/capture/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
