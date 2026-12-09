@@ -7,8 +7,8 @@
  */
 
 import { spawn } from 'node:child_process';
-import { chmodSync, constants, lstatSync, rmdirSync, unlinkSync } from 'node:fs';
-import { lstat, mkdtemp, open, readdir, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { chmod, lstat, mkdtemp, open, readdir, rmdir, stat, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -78,6 +78,8 @@ function collect(stream) {
 /**
  * Creates a transport that runs each invocation as a child process leading its own process group.
  * On timeout the group is sent `SIGTERM`, and `SIGKILL` after the grace period if any of it is left.
+ * When the child ends by itself, any member of the group still there is sent `SIGKILL` first. The
+ * transport resolves only once the group is gone or has been sent `SIGKILL`.
  *
  * @param {object} [options] The transport's options.
  * @param {number} [options.killGraceMs] The time between `SIGTERM` and `SIGKILL`; only tests set it.
@@ -132,8 +134,11 @@ export function createTransport({ killGraceMs = 5000 } = {}) {
     child.once('close', (code) => {
       closed = true;
       exitCode = code;
-      // After a timeout, a descendant that outlives the child is still owed its `SIGKILL`.
-      if (!timedOut || killed || !signalGroup(pid, 0)) finish();
+      if (killed || !signalGroup(pid, 0)) finish();
+      // A member of the group that outlives the child is sent `SIGKILL` at the end of the grace
+      // period after a timeout, and at once when the child ended by itself: nothing of the run may
+      // be left to write to its directory once the transport resolves.
+      else if (!timedOut) kill();
     });
   });
 }
@@ -146,13 +151,15 @@ export function createTransport({ killGraceMs = 5000 } = {}) {
 export const defaultTransport = createTransport();
 
 /*
- * The removal of a run directory. A process the run left behind may still be changing the tree, so a
- * path may name something else by the time it is used. One rule holds for every change teardown makes
- * (a permission, an entry, the run directory itself): the directory it is made in or to, and each one
- * above it up to the run directory, is checked to be still the one that was found under that name; if
- * not, that part of the tree is left as it is. Check and change are synchronous calls, one after the
- * other. On Linux each step also starts from a directory held open, which a link put in its place
- * cannot redirect.
+ * The removal of a run directory. It starts only once the run has ended, and the transport has by then
+ * ended the run's process group, so no process of the run writes to the tree. One rule still holds
+ * for every change teardown makes (a permission, an entry, the run directory itself): the directory it
+ * is made in or to, and each one above it up to the run directory, is checked to be still the one that
+ * was found under that name; if not, that part of the tree is left as it is. Check and change are two
+ * calls, so a process outside the ended group that moves a directory between them is not stopped.
+ * On Linux each step also starts from a directory held open, which a link put in its place cannot
+ * redirect. Every call is asynchronous, so a call that stalls blocks nothing else, and nothing waits
+ * for the removal but its observer.
  */
 
 /** Linux's `O_PATH`, which `node:fs` does not name: it holds a directory whatever its mode is. */
@@ -230,9 +237,9 @@ class TreeDirectory {
   }
 
   /** Throws unless it and every directory above it are still where they were found. */
-  verify() {
-    this.parent?.verify();
-    if (identityOf(lstatSync(this.path, { bigint: true })) !== this.identity) {
+  async verify() {
+    await this.parent?.verify();
+    if (identityOf(await lstat(this.path, { bigint: true })) !== this.identity) {
       throw new Error('no longer in the run tree');
     }
   }
@@ -240,11 +247,12 @@ class TreeDirectory {
   /**
    * Makes one change in or to this directory, only if it is still part of the run tree.
    *
-   * @param {() => void} make Makes the change, synchronously.
+   * @param {() => Promise<void>} make Makes the change.
+   * @returns {Promise<void>}
    */
-  change(make) {
-    this.verify();
-    make();
+  async change(make) {
+    await this.verify();
+    await make();
   }
 }
 
@@ -270,25 +278,26 @@ async function findRunDirectory(directory) {
 
 /**
  * Removes what a directory contains. A held one first has its owner's access given back, if any was
- * taken away; without a handle no permission is changed.
+ * taken away; without a handle no permission is changed. What cannot be removed is left, and the rest
+ * is still removed.
  *
  * @param {TreeDirectory} directory The directory.
- * @param {() => void} leave Called for each thing that is left behind.
  * @returns {Promise<void>}
  */
-async function emptyDirectory(directory, leave) {
+async function emptyDirectory(directory) {
   const { handle } = directory;
   if (handle !== undefined) {
     const { mode } = await handle.stat();
     if ((mode & 0o700) !== 0o700) {
-      directory.change(() => chmodSync(heldPath(handle), mode | 0o700));
+      await directory.change(() => chmod(heldPath(handle), mode | 0o700));
     }
   }
-  directory.verify();
+  await directory.verify();
   // Names are read as bytes: one need not be valid UTF-8.
   const names = await readdir(directory.inside, { encoding: 'buffer' });
   for (const name of names.sort(Buffer.compare)) {
-    await removeEntry(directory, name, leave).catch(leave);
+    // An entry left behind keeps its directory from being removed, which is what reports it.
+    await removeEntry(directory, name).catch(() => {});
   }
 }
 
@@ -298,15 +307,14 @@ async function emptyDirectory(directory, leave) {
  *
  * @param {TreeDirectory} parent The directory the entry is in.
  * @param {Buffer} name The entry's name.
- * @param {() => void} leave Called for each thing that is left behind.
  * @returns {Promise<void>} It rejects when the entry is left.
  */
-async function removeEntry(parent, name, leave) {
+async function removeEntry(parent, name) {
   const path = Buffer.concat([parent.inside, Buffer.from('/'), name]);
   if (parent.handle === undefined) {
     const stats = await lstat(path, { bigint: true });
     if (stats.isDirectory()) {
-      await removeDirectory(new TreeDirectory(path, identityOf(stats), undefined, parent), leave);
+      await removeDirectory(new TreeDirectory(path, identityOf(stats), undefined, parent));
       return;
     }
   } else {
@@ -316,62 +324,73 @@ async function removeEntry(parent, name, leave) {
       return undefined;
     });
     if (held !== undefined) {
-      await removeDirectory(new TreeDirectory(path, held.identity, held.handle, parent), leave);
+      await removeDirectory(new TreeDirectory(path, held.identity, held.handle, parent));
       return;
     }
   }
-  parent.change(() => unlinkSync(path));
+  await parent.change(() => unlink(path));
 }
 
 /**
  * Removes a directory and its content. What cannot be removed is left, and the rest is still removed.
  *
  * @param {TreeDirectory} directory The directory.
- * @param {() => void} leave Called for each thing inside it that is left behind.
  * @returns {Promise<void>} It rejects when the directory itself is left.
  */
-async function removeDirectory(directory, leave) {
+async function removeDirectory(directory) {
   try {
-    await emptyDirectory(directory, leave).catch(leave);
-    directory.change(() => rmdirSync(directory.path));
+    await emptyDirectory(directory).catch(() => {});
+    await directory.change(() => rmdir(directory.path));
   } finally {
     if (directory.handle !== undefined) release(directory.handle);
   }
 }
 
 /**
- * Removes a run directory and its content. It resolves when that is done, or as soon as something is
- * left behind, the rest of the removal then going on unwaited. It never rejects. So a removal that
- * stops or fails neither replaces nor holds back a run's result or error.
+ * Removes a run directory and its content. It never rejects and prints nothing.
  *
  * @param {TreeDirectory} directory The run directory.
- * @returns {Promise<void>}
+ * @returns {Promise<{ removed: boolean }>} It resolves when the removal ends; `removed` is `true`
+ * when the run directory is gone.
  */
 function removeRunDirectory(directory) {
-  return new Promise((resolve) => {
-    const leave = () => resolve();
-    removeDirectory(directory, leave).then(leave, leave);
-  });
+  return removeDirectory(directory).then(() => ({ removed: true }), () => ({ removed: false }));
 }
 
 /**
  * Creates a new empty directory under the system's temporary directory, hands it to `use`, and
- * removes it with its content once `use` has ended, however it ended. A symbolic link in it is removed
- * and its target left alone. A directory that was renamed or moved, or whose name now leads
- * elsewhere, is left as it is, as is anything that cannot be removed; neither changes nor holds back
- * what `use` ended with. On Linux, directories made read-only or unreadable are given back to their
- * owner to be removed.
+ * removes it with its content after `use` has ended, however it ended. The result settles as soon as
+ * `use` has ended: it never waits for the removal, and a removal that stops or fails changes nothing in
+ * it. The removal is meant to start once nothing of the run is left to write to the directory (the
+ * transport ends the run's process group before it resolves). A symbolic link in the directory is
+ * removed and its target left alone. A directory that was renamed or moved, or whose name now leads
+ * elsewhere, is left as it is, as is anything that cannot be removed. On Linux, directories made
+ * read-only or unreadable are given back to their owner to be removed.
  *
  * @template T
  * @param {(directory: string) => T | Promise<T>} use What to do in the directory.
+ * @param {object} [options] Internal options; no contract.
+ * @param {(done: Promise<{ removed: boolean }>) => void} [options.onTeardown] Called once, before the
+ * result settles, with a promise of the removal's end.
  * @returns {Promise<T>} What `use` returns; it rejects with what `use` rejects with.
  */
-export async function withRunDirectory(use) {
+export async function withRunDirectory(use, { onTeardown } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'dfd-llm-'));
   const found = await findRunDirectory(directory);
+  /** @type {{ value?: T, error?: unknown, failed: boolean }} */
+  const outcome = { failed: false };
   try {
-    return await use(directory);
-  } finally {
-    await removeRunDirectory(found);
+    outcome.value = await use(directory);
+  } catch (error) {
+    outcome.failed = true;
+    outcome.error = error;
   }
+  const done = removeRunDirectory(found);
+  try {
+    onTeardown?.(done);
+  } catch {
+    // An observer's failure is not the run's.
+  }
+  if (outcome.failed) throw outcome.error;
+  return /** @type {T} */ (outcome.value);
 }
