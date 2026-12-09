@@ -13,20 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:halt-trunk-rejected-task-006-the-default-transport -->
 ### N-030 · 2026-12-08 · trunk:task-006-the-default-transport
 
-- **Status:** open
+- **Status:** closed 2026-12-09T07:56:48Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2026-12-08T20:39:01Z
 - **Line:** trunk
 - **Element:** trunk:task-006-the-default-transport
 - **Reason:** trunk:task-006-the-default-transport rejected 2 times in review: rule it first (npx wingfoil memory history task-006-the-default-transport)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-004-close-the-reference-language-of-call-schemas -->
 ### N-027 · 2026-12-08 · trunk:adr-004-close-the-reference-language-of-call-schemas
