@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:halt-trunk-rejected-task-009-one-call-input-override-run-and-outcome -->
+### N-041 · 2026-12-09 · trunk:task-009-one-call-input-override-run-and-outcome
+
+- **Status:** open
+- **Kind:** halt
+- **Opened:** 2026-12-09T18:39:05Z
+- **Line:** trunk
+- **Element:** trunk:task-009-one-call-input-override-run-and-outcome
+- **Reason:** trunk:task-009-one-call-input-override-run-and-outcome rejected 2 times in review: rule it first (npx wingfoil memory history task-009-one-call-input-override-run-and-outcome)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 <!-- key:decision-trunk-dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/1 -->
 ### N-040 · 2026-12-09 · trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
 
