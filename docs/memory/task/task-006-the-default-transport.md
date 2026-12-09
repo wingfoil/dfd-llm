@@ -678,6 +678,51 @@ on `trunk/task-006-the-default-transport`, `src/transport.js` only.
   direct node run is permitted), so both fixes are read from the code and covered by the existing
   suite only.
 
+### review (round 7)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
+`trunk:task-006-the-default-transport` at `56a080f` against its Acceptance,
+`trunk:spec-001-dfd-llm-library-specification` § 6.2 and § 7.1,
+`trunk:dl-006-establish-the-run-directory-cleanup-cases-for-0.1.0`, and the accepted
+`trunk:adr-005-choose-the-run-directory-teardown-strategy`. Reject for containment
+and removal reporting.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` listed this review
+  as ready with record evidence pending. `npx --no-install wingfoil memory search teardown`
+  found the accepted ADR and the ready decision-log that establish the cleanup cases.
+- In <worktree>, `npm test` exited 0 with 207 passed, 0 failed and 0 skipped. The suite
+  exercised spawn rejection, nonzero exit, timeout, group termination, and teardown stops
+  and failures. `npm run typecheck` and `git diff --check main...HEAD` also exited 0.
+  `git diff main...HEAD -- package.json package-lock.json tsconfig.json src/index.js test/project.test.js`
+  shows the exact `@types/node` development pin `22.20.7` in the manifest and lockfile,
+  `types: ["node"]`, and `undici-types` locked at `6.21.0` for development.
+  `rg -n '"(ajv|yaml|typescript|wingfoil|@types/node)"' package.json package-lock.json`
+  shows the remaining direct pins agree with the lockfile root. After the declaration build,
+  `rg -n 'reference|NodeJS|Buffer|node:|ImportMeta|TreeDirectory' types` found no matches.
+- `npm run test -- test/transport-review-round7.test.js` exited 1 with 210 passed, one failed
+  and 0 skipped. Three temporary probes passed. Ordinary artifacts were removed when only a
+  nested open reported `EMFILE`. The observer stayed pending while a close was held after a
+  successful acquisition and after an opened handle proved unusable. The callback result
+  was delivered on all three paths. The failing probe is described below.
+- **Filesystem containment (C4 and C6, ADR point 5).** `src/transport.js:210–218,319–347`
+  discards the opened identity when handle setup fails. The nested fallback reads the current
+  entry and adopts its identity. If the opened directory was moved before verification, this
+  can make teardown operate on its replacement. This is a source finding about the fallback.
+  Preserve the same verified identity through acquisition and fallback, and leave the entry
+  alone when that identity cannot be verified. Keep ordinary cleanup when a handle is
+  unavailable and the identity still matches.
+- **Teardown status (ADR point 3).** `src/transport.js:244–249,356–376` reports removal
+  only when its own final `rmdir` succeeds. In the failing probe, the callback deleted
+  the run directory and returned its original result, `lstat` confirmed `ENOENT`,
+  and the observer returned `{ removed: false }`. Report whether the original directory
+  was removed, including when removal is already established. A missing original name
+  alone cannot establish removal because the directory may have moved.
+- `rg -n 'hold\(|verify\(|identityOf\(|release\(|removeRunDirectory\(|removed:|\.close\(|withRunDirectory\(' src test/transport.test.js test/fixtures/transport-silence.js`
+  located the shared acquisition helper, its root and nested callers, the identity checks
+  and the single status computation. The probe was removed. `git status --short --branch`
+  in <worktree> showed only the task branch.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
