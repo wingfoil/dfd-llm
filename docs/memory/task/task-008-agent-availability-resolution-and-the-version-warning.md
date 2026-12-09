@@ -142,6 +142,47 @@ cleanup: the `checkConfigForm` JSDoc still said steps 1 to 10; it now says 1 to 
 `refactor(config): state steps 1 to 11 in the form check's JSDoc`). `npm test` exited 0, type
 checks included.
 
+### review
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
+`trunk:task-008-agent-availability-resolution-and-the-version-warning` at `f206ffe` against
+its Acceptance and `trunk:spec-001-dfd-llm-library-specification` § 3.4, § 3.5, § 5.1 step 11,
+§ 6.2 and § 7.2.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` reported `0.3.2`, and
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` selected review with
+  `record` evidence pending. Both commands exited 0.
+- In <worktree>, `npm test` exited 0 with 455 passed, 0 failed and 0 skipped. The suite
+  exercised missing, nonzero and timed-out probes, concurrent memoisation, Codex gating,
+  model selection, no fallback after naming, and both presence and suppression of the warning.
+  `npm run typecheck` and `git diff --check main...HEAD` each exited 0.
+  `git diff main...HEAD -- package.json package-lock.json README.md` returned no changes.
+  `rg -n '"(ajv|yaml|typescript|wingfoil|@types/node)"' package.json package-lock.json`
+  and the locked package entries show matching exact direct pins.
+- **Probe error classification.** With a temporary `test/task-008-review-probe.test.js`,
+  `npm test` with output captured in a temporary log exited 1 with 455 passed and two
+  failed. A temporary directory parent that was a regular file prevented the injected transport
+  from running. An injected transport also rejected with `EACCES`. Both probes returned
+  `not-found`, which § 3.4 assigns to a missing executable. The broad catch in
+  `src/agents/index.js:67–78` also encloses directory preparation in `src/transport.js:435–437`.
+  Handle launch errors at the transport invocation, reserve `not-found` for executable
+  lookup failures, and preserve the original directory preparation error for the caller.
+  The temporary test file was removed.
+- **Override validation order.** `src/agents/index.js:102–105,126–153` offers only
+  `resolve` for checking agent and model membership. An invalid override can return a code
+  before a probe. A first valid override selecting Claude Code probes before the caller
+  receives the validation result. § 6.2 step 1 and § 7.2 require the check to be static,
+  before input validation. Give the caller an I/O-free check that reuses the configured agent
+  selection and model membership rules used by resolution.
+- **Probe cache lifetime.** `src/config.js:55–88,99–115` accepts a transport, constructs a
+  registry inside step 11, then returns only issues. The registry cannot be reused by the
+  holder even though § 7.2 counts the check during client creation as the holder's first probe.
+  Use the same registry internally during the form check and subsequent availability and
+  resolution requests. Keep the public `checkConfig` result as issues.
+- `rg -n 'agent\.models|models\.includes\(|\.probe\(|createAgentRegistry|checkConfigForm|defaultTransport|mkdtemp' src`
+  located the static membership checks, the form check's registry, both probe call paths and the
+  run directory setup. The changed code and fixture diff introduce no dependency or secret.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
