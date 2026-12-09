@@ -13,10 +13,14 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-origin-adr.approve@adr:adr-005-choose-the-run-directory-teardown-strategy -->
 ### N-031 · 2026-12-09 · trunk:adr-005-choose-the-run-directory-teardown-strategy
 
-- **Status:** open
+- **Status:** closed 2026-12-09T08:13:07Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-09T08:00:14Z
 - **Line:** trunk
@@ -26,10 +30,6 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Head:** 032045d4
 - **Evidence:** run adr-005-choose-the-run-directory-teardown-strategy/capture/1 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-031 --reason 'Approved origin-adr.approve@adr:adr-005-choose-the-run-directory-teardown-strategy at 032045d4: run adr-005-choose-the-run-directory-teardown-strategy/capture/1 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-006-the-default-transport -->
 ### N-030 · 2026-12-08 · trunk:task-006-the-default-transport
