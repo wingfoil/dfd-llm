@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { checkConfig } from 'dfd-llm';
 import { stringify } from 'yaml';
+import { recordedVersionTransport } from './fixtures/version-transport.js';
 
 const callFile = 'calls/add.yaml';
 const config = {
@@ -33,7 +34,7 @@ async function checkCall(t, call) {
   mkdirSync(join(directory, 'calls'));
   writeFileSync(join(directory, 'dfd-llm.yaml'), stringify(config), 'utf8');
   writeFileSync(join(directory, callFile), stringify(call), 'utf8');
-  return checkConfig(directory);
+  return checkConfig(directory, { transport: recordedVersionTransport });
 }
 
 function assertSchemaIssues(issues, paths) {

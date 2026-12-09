@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
 import { checkConfig } from 'dfd-llm';
+import { recordedVersionTransport, versionProbeFailures } from './fixtures/version-transport.js';
 
 const configFile = 'dfd-llm.yaml';
 const callFile = 'calls/add.yaml';
@@ -84,7 +85,7 @@ function checkCase(name, configure, expected = []) {
 
   cases.push(prepare);
   test(name, async (t) => {
-    const issues = await checkConfig(prepare(t));
+    const issues = await checkConfig(prepare(t), { transport: recordedVersionTransport });
     assert.deepEqual(issues.map(({ message, ...location }) => {
       assert.equal(typeof message, 'string');
       assert.ok(message.trim());
@@ -333,7 +334,130 @@ test('rejects a configuration I/O error other than a missing file or directory',
   const directory = temporaryDirectory(t);
   mkdirSync(join(directory, configFile));
 
-  await assert.rejects(() => checkConfig(directory), { code: 'EISDIR' });
+  await assert.rejects(
+    () => checkConfig(directory, { transport: recordedVersionTransport }),
+    { code: 'EISDIR' },
+  );
+});
+
+async function checkAgentVersions(t, { configure = () => {}, reply = recordedVersionTransport } = {}) {
+  const files = { [configFile]: sampleConfig(), [callFile]: sampleCall() };
+  configure(files);
+  const invocations = [];
+  const issues = await checkConfig(writeConfiguration(t, files), {
+    async transport(invocation) {
+      invocations.push(invocation);
+      return reply(invocation);
+    },
+  });
+  return { issues, invocations };
+}
+
+function assertOnlyClaudeProbe(invocations) {
+  assert.deepEqual(invocations.map(({ agent, executable, args, stdin }) => ({
+    agent, executable, args, stdin,
+  })), [{ agent: 'claude-code', executable: 'claude', args: ['--version'], stdin: '' }]);
+}
+
+function assertVersionWarning({ message, ...location }, path, configured, detected) {
+  assert.deepEqual(location, {
+    file: configFile,
+    path,
+    code: 'agent-version-differs',
+    severity: 'warning',
+  });
+  assert.ok(message.includes(configured), `warning names configured version ${configured}`);
+  assert.ok(message.includes(detected), `warning names detected version ${detected}`);
+}
+
+test('probes Claude Code and reports no issue for the recorded configured version', async (t) => {
+  const { issues, invocations } = await checkAgentVersions(t);
+
+  assert.deepEqual(issues, []);
+  assertOnlyClaudeProbe(invocations);
+});
+
+test('warns at the configured array index when the detected version differs', async (t) => {
+  const { issues, invocations } = await checkAgentVersions(t, {
+    configure(files) {
+      files[configFile].agents[0].version = '2.1.300';
+      files[configFile].agents.reverse();
+    },
+  });
+
+  assert.equal(issues.length, 1);
+  assertVersionWarning(issues[0], '/agents/1/version', '2.1.300', '2.1.334');
+  assertOnlyClaudeProbe(invocations);
+});
+
+test('warns with a null detected version when successful stdout contains no version', async (t) => {
+  const { issues, invocations } = await checkAgentVersions(t, {
+    async reply() {
+      return { ...await recordedVersionTransport(), stdout: 'Claude Code\n', stderr: '9.8.7\n' };
+    },
+  });
+
+  assert.equal(issues.length, 1);
+  assertVersionWarning(issues[0], '/agents/0/version', '2.1.334', 'null');
+  assertOnlyClaudeProbe(invocations);
+});
+
+for (const { name, reply } of versionProbeFailures) {
+  test(`reports no version issue when ${name}`, async (t) => {
+    const { issues, invocations } = await checkAgentVersions(t, { reply });
+
+    assert.deepEqual(issues, []);
+    assertOnlyClaudeProbe(invocations);
+  });
+}
+
+test('reports no version issue or probe for a Codex-only configuration in 0.1.0', async (t) => {
+  const { issues, invocations } = await checkAgentVersions(t, {
+    configure(files) {
+      files[configFile].agents.shift();
+      delete files[callFile].options;
+    },
+  });
+
+  assert.deepEqual(issues, []);
+  assert.deepEqual(invocations, []);
+});
+
+for (const [description, expected, configure] of [
+  ['the configuration is missing', issue(configFile, '', 'config-missing'), (files) => {
+    delete files[configFile];
+  }],
+  ['the YAML is invalid', issue(configFile, '', 'yaml-invalid'), (files) => {
+    files[configFile] = 'format: [\n';
+  }],
+  ['the form check fails', issue(configFile, '/format', 'form-invalid'), (files) => {
+    files[configFile].format = 2;
+  }],
+  ['the default model is unlisted', issue(configFile, '/agents/0/default-model', 'model-unknown'), (files) => {
+    files[configFile].agents[0]['default-model'] = 'unlisted';
+  }],
+]) {
+  test(`skips the version probe when ${description}`, async (t) => {
+    const { issues, invocations } = await checkAgentVersions(t, { configure });
+
+    assert.deepEqual(issues.map(({ message, ...location }) => location), [expected]);
+    assert.deepEqual(invocations, []);
+  });
+}
+
+test('still warns about a version difference when a call file fails its YAML check', async (t) => {
+  const { issues, invocations } = await checkAgentVersions(t, {
+    configure(files) {
+      files[configFile].agents[0].version = '2.1.300';
+      files[callFile] = 'format: [\n';
+    },
+  });
+
+  assert.equal(issues.length, 2);
+  const { message, ...location } = issues[0];
+  assert.deepEqual(location, issue(callFile, '', 'yaml-invalid'));
+  assertVersionWarning(issues[1], '/agents/0/version', '2.1.300', '2.1.334');
+  assertOnlyClaudeProbe(invocations);
 });
 
 test('keeps library stdout and stderr empty across valid and invalid configurations', (t) => {
