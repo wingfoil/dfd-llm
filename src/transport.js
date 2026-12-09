@@ -200,16 +200,20 @@ function release(handle, releases) {
 }
 
 /**
- * Holds a directory and reads which one it is. The identity is read from what was opened, so it
- * stays the one the name led to even where the held path cannot be used.
+ * Holds a directory that was read under its name, and shows it is that one: a handle is used only
+ * when what was opened has the identity the name had when it was read.
  *
  * @param {Buffer} path The directory.
+ * @param {string} expected The identity the name had when it was read.
  * @param {Promise<void>[]} releases Where the close of a handle that is not kept is recorded.
- * @returns {Promise<{ handle?: import('node:fs/promises').FileHandle, identity: string }>} The
- * identity, and the held directory where the system gives a way to work from it; it rejects when
- * nothing could be opened.
+ * @param {boolean} keepUnusable Whether a handle whose held path cannot be used for traversal is
+ * still kept (for its status) rather than released.
+ * @returns {Promise<{ mismatch: true } | { handle?: import('node:fs/promises').FileHandle, usable: boolean }>}
+ * `mismatch` when what was opened is not the expected directory (it is released); no handle when it
+ * was released as unusable. It rejects when nothing could be opened or its status cannot be read: the
+ * entry then goes on by its name, against the identity it had.
  */
-async function hold(path, releases) {
+async function hold(path, expected, releases, keepUnusable) {
   const handle = await open(path, HOLD);
   let identity;
   try {
@@ -218,28 +222,16 @@ async function hold(path, releases) {
     release(handle, releases);
     throw error;
   }
-  try {
-    await stat(heldPath(handle));
-    return { handle, identity };
-  } catch {
+  if (identity !== expected) {
     release(handle, releases);
-    return { identity };
+    return { mismatch: true };
   }
-}
-
-/**
- * Reads the directory a name leads to, and checks it is the one `expected` names.
- *
- * @param {Buffer} path The name.
- * @param {string | undefined} expected The identity it must have; `undefined` when none was read
- * before.
- * @returns {Promise<string | undefined>} The identity found, or `undefined` when it is not the
- * expected one or not a directory.
- */
-async function nameIdentity(path, expected) {
-  const stats = await lstat(path, { bigint: true });
-  const identity = identityOf(stats);
-  return stats.isDirectory() && (expected === undefined || expected === identity) ? identity : undefined;
+  const usable = await stat(heldPath(handle)).then(() => true, () => false);
+  if (!usable && !keepUnusable) {
+    release(handle, releases);
+    return { usable };
+  }
+  return { handle, usable };
 }
 
 /** A directory of a run tree, as teardown found it. */
@@ -248,16 +240,20 @@ class TreeDirectory {
    * @param {Buffer} path Where it was found, named from its parent.
    * @param {string | undefined} identity Which directory it is; `undefined` when that is not known,
    * and then nothing in it is changed.
-   * @param {import('node:fs/promises').FileHandle} [handle] It as held, where that can be done.
+   * @param {import('node:fs/promises').FileHandle} [handle] It as held, where the walk can start from
+   * it.
    * @param {TreeDirectory} [parent] The directory it is in; none for the run directory.
    * @param {Promise<void>[]} [releases] The closes of the run tree's handles; the parent's, if any.
+   * @param {import('node:fs/promises').FileHandle} [status] The run directory's handle kept to read
+   * its link count, whether or not the walk can start from it.
    */
-  constructor(path, identity, handle, parent, releases) {
+  constructor(path, identity, handle, parent, releases, status) {
     this.path = path;
     this.identity = identity;
     this.handle = handle;
     this.parent = parent;
     this.releases = parent?.releases ?? releases ?? [];
+    this.status = status;
   }
 
   /** @returns {Buffer} The path its entries are named from. */
@@ -295,17 +291,21 @@ async function findRunDirectory(directory) {
   const path = Buffer.from(directory);
   /** @type {Promise<void>[]} */
   const releases = [];
-  /** @type {{ handle?: import('node:fs/promises').FileHandle, identity: string } | undefined} */
+  // The identity is read under the name first; where that fails nothing is known and nothing is changed.
+  const stats = await lstat(path, { bigint: true }).catch(() => undefined);
+  if (stats === undefined || !stats.isDirectory()) return new TreeDirectory(path, undefined, undefined, undefined, releases);
+  const identity = identityOf(stats);
+  /** @type {Awaited<ReturnType<typeof hold>> | undefined} */
   let held;
   if (process.platform === 'linux') {
-    held = await hold(path, releases).catch(() => undefined);
+    held = await hold(path, identity, releases, true).catch(() => undefined);
   }
-  if (held?.handle !== undefined) {
-    return new TreeDirectory(path, held.identity, held.handle, undefined, releases);
+  if (held !== undefined && 'mismatch' in held) {
+    return new TreeDirectory(path, undefined, undefined, undefined, releases);
   }
-  // Without a handle the name is checked against what was opened, if anything was.
-  const identity = await nameIdentity(path, held?.identity).catch(() => undefined);
-  return new TreeDirectory(path, identity, undefined, undefined, releases);
+  const handle = held?.handle;
+  // A handle that cannot drive the walk is still kept, to confirm the removal.
+  return new TreeDirectory(path, identity, held?.usable ? handle : undefined, undefined, releases, handle);
 }
 
 /**
@@ -343,32 +343,28 @@ async function emptyDirectory(directory) {
  */
 async function removeEntry(parent, name) {
   const path = Buffer.concat([parent.inside, Buffer.from('/'), name]);
-  /** @type {{ handle?: import('node:fs/promises').FileHandle, identity: string } | undefined} */
-  let held;
-  let notDirectory = false;
-  if (parent.handle !== undefined) {
-    // A handle is held or not per directory. Only `ENOTDIR`, which a link gives too, says that the
-    // entry is not a directory; any other failure leaves it to the walk that holds no handle.
-    held = await hold(path, parent.releases).catch((error) => {
-      notDirectory = error.code === 'ENOTDIR';
-      return undefined;
+  // The entry's identity and kind are read under its name first; if that fails it is left.
+  const stats = await lstat(path, { bigint: true });
+  const identity = identityOf(stats);
+  if (!stats.isDirectory()) {
+    await parent.change(async () => {
+      // Whatever kind it is, the entry itself is still the one that was read.
+      if (identityOf(await lstat(path, { bigint: true })) !== identity) {
+        throw new Error('no longer the entry that was found');
+      }
+      await unlink(path);
     });
-  }
-  if (held?.handle !== undefined) {
-    await removeDirectory(new TreeDirectory(path, held.identity, held.handle, parent));
     return;
   }
-  if (!notDirectory) {
-    // Not held: the name is checked against what was opened, if anything was.
-    const stats = await lstat(path, { bigint: true });
-    if (stats.isDirectory()) {
-      const identity = await nameIdentity(path, held?.identity);
-      if (identity === undefined) throw new Error('no longer the directory that was found');
-      await removeDirectory(new TreeDirectory(path, identity, undefined, parent));
-      return;
-    }
+  // A handle is held or not per directory, and used only when it shows to be this directory; where it
+  // cannot be had the walk goes on by the name, against the same identity.
+  /** @type {Awaited<ReturnType<typeof hold>> | undefined} */
+  let held;
+  if (parent.handle !== undefined) {
+    held = await hold(path, identity, parent.releases, false).catch(() => undefined);
   }
-  await parent.change(() => unlink(path));
+  if (held !== undefined && 'mismatch' in held) throw new Error('no longer the directory that was found');
+  await removeDirectory(new TreeDirectory(path, identity, held?.handle, parent));
 }
 
 /**
@@ -397,9 +393,9 @@ async function removeDirectory(directory) {
  * @param {TreeDirectory} directory The run directory.
  * @returns {Promise<boolean>} `true` only when its deletion is confirmed.
  */
-async function isDeleted({ handle }) {
-  if (handle === undefined) return false;
-  return handle.stat({ bigint: true }).then(({ nlink }) => nlink === 0n, () => false);
+async function isDeleted({ status }) {
+  if (status === undefined) return false;
+  return status.stat({ bigint: true }).then(({ nlink }) => nlink === 0n, () => false);
 }
 
 /**
@@ -412,7 +408,7 @@ async function isDeleted({ handle }) {
  */
 async function removeRunDirectory(directory) {
   const removed = await removeDirectory(directory).then(() => true, () => isDeleted(directory));
-  if (directory.handle !== undefined) release(directory.handle, directory.releases);
+  if (directory.status !== undefined) release(directory.status, directory.releases);
   // Closes are recorded as they start; each is waited for, whatever it ends with.
   await Promise.all(directory.releases);
   return { removed };
