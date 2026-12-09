@@ -790,6 +790,29 @@ under `adr-bounds` because both findings recur after round 7.
   locate the shared acquisition helper, its two callers and the status check.
   The ADR draft and origin are committed at `6d7556b`.
 
+### refactor (round 9)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Implements
+`trunk:adr-006-choose-the-identity-policy-for-run-directory-teardown-fallback`, commit `791b183` on
+`trunk/task-006-the-default-transport`, `src/transport.js` only. It replaces the reasons of review
+round 8 (identity lost through fallback, a replacement unlinked without comparison, the root handle
+released with its link count).
+
+- One identity per entry (ADR 1): `findRunDirectory` and `removeEntry` read `lstat` (bigint) under the
+  name before holding; a failing read leaves the entry. `nameIdentity` is gone.
+- A handle only when it matches (ADR 2): `hold(path, expected, …)` compares `handle.stat` with that
+  identity; a mismatch releases the handle and leaves the entry (the run directory gets no identity);
+  an open or stat failure goes on by name against the same identity (C6).
+- Every kind of change compares the entry (ADR 3): a non-directory is `unlink`ed only after its name is
+  read again and still has the identity found.
+- Status apart from traversal (ADR 4): the root handle is kept in `TreeDirectory.status` even where
+  `/proc/self/fd` cannot drive the walk; `isDeleted` reads its `nlink`, and `removeRunDirectory`
+  closes it last. A nested handle that cannot drive the walk is released at once.
+- In <worktree>: `npm test` → `tests 207`, `pass 207`, `fail 0`, `skipped 0`, with its closing
+  `typecheck`. The fallback paths (a handle whose `stat` fails, a replacement between `lstat` and
+  `open`, an unusable held path) are read from the code only: no committed test forces them, and
+  the tester's red amendment named in the ADR's cost is still to come.
+
 ### For the retrospective
 
 - The removal of a locked run directory has no committed test (see refactor, round 2): a reject
