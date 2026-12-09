@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-002-canonical-json-and-the-validator-factories, task-003-the-two-stage-answer-check, task-006-the-default-transport, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -290,6 +290,18 @@ Reviewer (Codex, `gpt-6.2-sol`), 2026-12-09. Reviewed
   coverage. `npx --no-install wingfoil memory add --type adr --title "Establish the public configuration schema acceptance coverage"`
   exited 0 and created `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage`
   for the recurring finding under directive `adr-bounds`.
+
+### refactor (round 3)
+
+Developer (Claude Sonnet, `claude-sonnet-5-5`), 2026-12-09. Answers the park of review round 2
+under `trunk:adr-007-establish-the-public-configuration-schema-acceptance-coverage` (which replaces
+the park's suggestion of a developer-added supplemental file: the tester writes the public suite as a
+red amendment, the developer changes only `src/`). Red's amendment `eac866e` in `<worktree>` adds
+that suite (15 cases); no test was touched and `src/` needed no change, since the public
+`checkConfig` already satisfies all of them.
+
+- Evidence: `npm test` in `<worktree>` exited 0: 418 tests pass, none fail, cancelled or skipped,
+  final typecheck clean; `git status --short` there was empty.
 
 ### For the retrospective
 
