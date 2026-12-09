@@ -13,20 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:halt-trunk-rejected-task-004-the-configuration-and-its-form-check -->
 ### N-035 · 2026-12-09 · trunk:task-004-the-configuration-and-its-form-check
 
-- **Status:** open
+- **Status:** closed 2026-12-09T11:15:57Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2026-12-09T10:40:04Z
 - **Line:** trunk
 - **Element:** trunk:task-004-the-configuration-and-its-form-check
 - **Reason:** trunk:task-004-the-configuration-and-its-form-check rejected 2 times in review: rule it first (npx wingfoil memory history task-004-the-configuration-and-its-form-check)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-006-the-default-transport -->
 ### N-034 · 2026-12-09 · trunk:task-006-the-default-transport
