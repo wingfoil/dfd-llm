@@ -372,6 +372,171 @@ test('preserves a subdirectory moved out of the run after teardown opens it', li
   assert.deepEqual(await fs.readdir(original), []);
 });
 
+function trackRunDirectory(t) {
+  let directory;
+  // Make the run directory's path available to mocks during root acquisition.
+  mockFilesystem(t, 'mkdtemp', (mkdtemp) => async (...args) => {
+    directory = await mkdtemp(...args);
+    t.after(() => removeFixture(directory));
+    return directory;
+  });
+  return () => directory;
+}
+
+async function checkOrdinaryFallbackCleanup() {
+  const expected = { output: 'original callback result' };
+  const result = await inRunDirectory(async (cwd) => {
+    const nested = join(cwd, 'nested');
+    await fs.mkdir(nested);
+    await fs.writeFile(join(cwd, 'output.txt'), 'root output');
+    await fs.writeFile(join(nested, 'output.txt'), 'nested output');
+    return expected;
+  });
+  assert.strictEqual(result, expected);
+}
+
+function denyHeldPath(t, matches, beforeFailure) {
+  let heldPath;
+  let denied = false;
+  mockFilesystem(t, 'open', (open) => async (path, ...args) => {
+    const handle = await open(path, ...args);
+    if (matches(String(path))) heldPath = `/proc/self/fd/${handle.fd}`;
+    return handle;
+  });
+  mockFilesystem(t, 'stat', (stat) => async (path, ...args) => {
+    if (String(path) !== heldPath) return stat(path, ...args);
+    if (!denied) await beforeFailure?.();
+    denied = true;
+    throw Object.assign(new Error('fixture held path is unavailable'), { code: 'ENOENT' });
+  });
+  t.after(() => assert.ok(denied, 'teardown tried to use the held path'));
+}
+
+for (const scope of ['root', 'nested']) {
+  for (const failedRead of ['identity', 'permission metadata']) {
+    test(`removes ordinary artifacts when the ${scope} handle cannot read ${failedRead}`,
+      linuxOnly, async (t) => {
+        const directory = trackRunDirectory(t);
+        let reads = 0;
+        mockFilesystem(t, 'open', (open) => async (path, ...args) => {
+          const handle = await open(path, ...args);
+          const name = String(path);
+          const matches = scope === 'root' ? name === directory() : basename(name) === 'nested';
+          if (matches) {
+            const stat = handle.stat.bind(handle);
+            handle.stat = async (...options) => {
+              reads += 1;
+              // Let teardown establish identity before simulating a later metadata failure.
+              if (failedRead === 'permission metadata' && reads === 1) return stat(...options);
+              throw Object.assign(new Error('fixture handle metadata is unavailable'), { code: 'EIO' });
+            };
+          }
+          return handle;
+        });
+
+        await checkOrdinaryFallbackCleanup();
+        assert.ok(reads > 0, 'teardown checked the opened handle');
+      });
+  }
+
+  test(`preserves the ${scope} directory and its replacement when the name changes before open`,
+    linuxOnly, async (t) => {
+      const directory = trackRunDirectory(t);
+      let original;
+      let moved;
+      let replaced = false;
+      mockFilesystem(t, 'open', (open) => async (path, ...args) => {
+        const name = String(path);
+        const matches = scope === 'root' ? name === directory() : basename(name) === 'nested';
+        if (matches && !replaced) {
+          original = scope === 'root' ? directory() : join(directory(), 'nested');
+          moved = `${directory()}-moved`;
+          t.after(() => removeFixture(moved));
+          // Swap the entry before passing its already-observed name to the real open.
+          await fs.writeFile(join(original, 'sentinel'), 'original output');
+          await fs.rename(original, moved);
+          await fs.mkdir(original);
+          await fs.writeFile(join(original, 'sentinel'), 'replacement output');
+          replaced = true;
+        }
+        return open(path, ...args);
+      });
+
+      const expected = { output: 'original callback result' };
+      const run = observeRunDirectory(async (cwd) => {
+        if (scope === 'nested') await fs.mkdir(join(cwd, 'nested'));
+        return expected;
+      });
+
+      assert.strictEqual(await run.outcome, expected);
+      assert.equal((await teardownDone(run)).removed, false);
+      assert.ok(replaced, 'the fixture replaced the directory before open');
+      assert.equal(await fs.readFile(join(moved, 'sentinel'), 'utf8'), 'original output');
+      assert.equal(await fs.readFile(join(original, 'sentinel'), 'utf8'), 'replacement output');
+    });
+}
+
+test('attempts to hold a nested directory when the root open fails', linuxOnly, async (t) => {
+  const directory = trackRunDirectory(t);
+  const open = mockFilesystem(t, 'open', (realOpen) => async (path, ...args) => {
+    if (String(path) === directory()) {
+      throw Object.assign(new Error('fixture cannot open the root handle'), { code: 'EMFILE' });
+    }
+    return realOpen(path, ...args);
+  });
+
+  await checkOrdinaryFallbackCleanup();
+  const paths = open.mock.calls.map(({ arguments: [path] }) => String(path));
+  assert.ok(paths.includes(directory()), 'teardown tried to open the root');
+  assert.ok(paths.some((path) => basename(path) === 'nested'), 'teardown tried to open the nested directory');
+});
+
+test('preserves a file that replaces a nested directory with an unusable held path', linuxOnly, async (t) => {
+  let nested;
+  let moved;
+  denyHeldPath(t, (path) => basename(path) === 'nested', async () => {
+    await fs.rename(nested, moved);
+    await fs.writeFile(nested, 'replacement file');
+  });
+
+  const expected = { output: 'original callback result' };
+  const run = observeRunDirectory(async (cwd) => {
+    nested = join(cwd, 'nested');
+    moved = `${cwd}-moved`;
+    t.after(() => removeFixture(cwd));
+    t.after(() => removeFixture(moved));
+    await fs.mkdir(nested);
+    await fs.writeFile(join(nested, 'sentinel'), 'original output');
+    return expected;
+  });
+
+  assert.strictEqual(await run.outcome, expected);
+  assert.equal((await teardownDone(run)).removed, false);
+  assert.equal(await fs.readFile(nested, 'utf8'), 'replacement file');
+  assert.equal(await fs.readFile(join(moved, 'sentinel'), 'utf8'), 'original output');
+});
+
+test('removes ordinary artifacts by name when the root held path is unavailable', linuxOnly, async (t) => {
+  const directory = trackRunDirectory(t);
+  denyHeldPath(t, (path) => path === directory());
+
+  await checkOrdinaryFallbackCleanup();
+});
+
+test('reports an already removed root when its held path is unavailable', linuxOnly, async (t) => {
+  const directory = trackRunDirectory(t);
+  const expected = { output: 'original callback result' };
+  denyHeldPath(t, (path) => path === directory());
+  const run = observeRunDirectory(async (cwd) => {
+    await fs.rmdir(cwd);
+    return expected;
+  });
+
+  assert.strictEqual(await run.outcome, expected);
+  assert.equal((await teardownDone(run)).removed, true);
+  await assert.rejects(fs.lstat(directory()), { code: 'ENOENT' });
+});
+
 async function assertDeliveredWhilePending(run, expected, rejects, started, operation) {
   const delivered = rejects
     ? assert.rejects(run.outcome, (cause) => cause === expected)
