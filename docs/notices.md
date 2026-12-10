@@ -13,10 +13,14 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-governance-evolution-1-4-plan-governance-evolution.approve@decision-log:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy -->
 ### N-045 · 2026-12-10 · trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
 
-- **Status:** open
+- **Status:** closed 2026-12-10T07:40:31Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-10T07:38:00Z
 - **Line:** trunk
@@ -26,10 +30,6 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 - **Head:** c45f5e76
 - **Evidence:** run dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/4 error
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-045 --reason 'Approved governance-evolution.approve@decision-log:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy at c45f5e76: run dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/4 error'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-errors -->
 ### N-044 · 2026-12-09 · trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
