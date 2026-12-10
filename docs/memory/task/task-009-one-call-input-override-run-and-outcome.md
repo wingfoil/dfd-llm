@@ -7,7 +7,7 @@ release: "0.1.0"
 needs: [task-001-initialise-the-javascript-project, task-003-the-two-stage-answer-check, task-004-the-configuration-and-its-form-check, task-005-the-prompt, task-006-the-default-transport, task-007-the-claude-code-adapter, task-008-agent-availability-resolution-and-the-version-warning, dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node]
 tags: []
 reported_by: []        # optional — list of the feedback ids or feedback note paths this element answers, as provenance only; restate each in this element, never copy it
-status: in-progress
+status: in-review
 ---
 
 ## Context
@@ -335,6 +335,26 @@ and `trunk:adr-005-choose-the-run-directory-teardown-strategy`.
   when reading or converting a thrown value fails. Preserve each caller's status and attempt
   count.
 - The temporary test was removed. Live CLI behavior was not verified.
+
+### refactor (round 5)
+
+Developer (Claude Sonnet), 2026-12-10. <worktree> commit `5fb90b3` answers the round 4 review's
+point in `src/run.js`, for the whole class of thrown values.
+
+- **Decision applied.** Under `trunk:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases`
+  point 3, an object of null prototype thrown where the contract specifies an `Error` is outside
+  the declared inputs, so it is no longer a reason to reject. Point 3 replaces the round 4 reason
+  as a reject ground. The fix is still made here because it is confined to this task's own
+  formatter, so no bug is left to raise.
+- **Reason formatter.** `messageOf` is now total. Inside a `try`, it reads an `Error`'s message
+  or converts any other value. A value that cannot be read or converted gets the fixed English
+  text "an error that cannot be read". This covers an object of null prototype, a throwing getter
+  or `toString`, and a revoked proxy. An empty message gets the same text. It is the only
+  formatter. Input capture, the probe, invocation and directory preparation and the transport
+  handoff share it, so each keeps its code and attempt count: probe 0, preparation 0, a
+  rejected run 1.
+- `npm test` in <worktree>: 496 tests pass, 0 fail, and the `typecheck` step that ends the script
+  printed no error. `npm run typecheck` printed no error. `test/` is untouched.
 
 ### For the retrospective
 
