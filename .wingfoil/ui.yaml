@@ -1,0 +1,14 @@
+version: 1
+taxonomy:
+  categories:
+    task: work
+    bug: defect
+    adr: decision
+    decision-log: decision
+    tech-spec: spec
+    release: release
+    release-line: release
+  patterns:
+    - match: ^R-\d\d$|^US-\d\d?-\d\d$
+      category: requirement
+  requires: {}
