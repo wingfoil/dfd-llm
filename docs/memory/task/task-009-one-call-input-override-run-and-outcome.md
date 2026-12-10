@@ -356,6 +356,38 @@ point in `src/run.js`, for the whole class of thrown values.
 - `npm test` in <worktree>: 496 tests pass, 0 fail, and the `typecheck` step that ends the script
   printed no error. `npm run typecheck` printed no error. `test/` is untouched.
 
+### review (round 5)
+
+Reviewer (Codex, `gpt-6.2-sol`), 2026-12-10. Accepted <worktree> commit `5fb90b3` for
+`trunk:task-009-one-call-input-override-run-and-outcome` against its Acceptance and Cases,
+`trunk:spec-001-dfd-llm-library-specification` §§ 3.2, 3.4, 5.2, 6.1–6.4 and 7.2–7.3,
+and `trunk:adr-005-choose-the-run-directory-teardown-strategy`. Applied points 2–4 of
+`trunk:dl-008-bound-the-review-rejects-of-0.1.0-to-the-declared-inputs-and-the-named-cases`.
+
+- In <trunk checkout>, `npx --no-install wingfoil --version` exited 0 and reported `0.3.2`.
+  `npx --no-install wingfoil workflow next sw-life-cycle-1-plan` exited 0 and showed this review
+  in `in-review` with `record` evidence pending.
+- In <worktree>, `npm test` exited 0 with 496 passing tests and zero failures or skips. This
+  includes the seven outcome codes, the missing executable and failed version probe, failure
+  to prepare a run directory, output and attempt accounting, cleanup, and silence. The separate
+  `npm run typecheck` exited 0. `git diff --name-only main...HEAD` listed `src/run.js` and
+  `test/run.test.js`. `git diff --check main...HEAD` and `git diff --exit-code main...HEAD --
+  package.json package-lock.json src/index.js test/fixtures/claude-code` exited 0. Python assertions
+  comparing `package.json` with the root and resolved entries of `package-lock.json` exited 0 for
+  all five exact direct versions.
+- With temporary `test/task-009-review-probe.test.js`, `npm test` exited 0 with 506 passing tests,
+  zero failures or skips, and typecheck clean. Six probes exercised ordinary errors, empty
+  error messages and the round 4 null-prototype regression during the probe and the run.
+  Each returned `agent-failed` with the default error and null tokens. Probe failures had zero
+  attempts and run failures had one. Four derived replies checked that timeout takes precedence
+  over exit and adapter errors and that recorded usage is retained for timeout, nonzero exit,
+  adapter error and missing final text. The probes used the Claude Code 2.1.334 recordings and
+  injected errors. Live CLI behavior was not verified.
+- The first probe attempt, `npm run test -- <temporary probe file>`, ran the 496 committed cases
+  and then exited 1 with `TS5042` because the script forwarded the path to `typecheck`. Adding the
+  temporary probe under the suite's test glob and running `npm test` exercised all ten probes.
+  The probe was removed from <worktree> after that run.
+
 ### For the retrospective
 
 <!-- Observations that are not yet a bug or a decision; the retrospective starts from them. -->
