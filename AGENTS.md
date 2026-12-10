@@ -110,6 +110,9 @@ wins.
 - **The configuration** differs from the packs it is composed from as `docs/pack-deviations.md`
   lists, the generated region above included (D14); a change of it keeps the rules of directive
   `wingfoil-cli`.
+- **The console:** `.wingfoil/ui.yaml` maps the Memory types to the WingFoil UI console's categories
+  and recognises the requirement and story ids (`R-nn`, `US-n-nn`); it is changed through
+  `governance-evolution` (D18).
 - **Setting up a machine:** `docs/setup.md`.
 
 ## Commands

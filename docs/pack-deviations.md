@@ -1,6 +1,6 @@
 # Pack deviations
 
-**Version:** 1.3 · **Date:** 2026-12-05 · **Source:** `docs/bootstrap/bootstrap.md` § 4–§ 10; the
+**Version:** 1.4 · **Date:** 2026-12-10 · **Source:** `docs/bootstrap/bootstrap.md` § 4–§ 10; the
 composition of `base@2.1.0` + `software@1.1.0` + `methodology/kanban@1.1.0` with the reference
 composer of [wingfoil-templates](https://github.com/wingfoil/wingfoil-templates), on WingFoil
 `0.3.2`; D15, D16 and the change of D7:
@@ -8,7 +8,8 @@ composer of [wingfoil-templates](https://github.com/wingfoil/wingfoil-templates)
 reports on `distinct_from`:
 `trunk:dl-003-review-distinct-from-green-and-refactor-not-from-red-task-branches-named-as-agent-branches-says`;
 the `types` check of D7 and D17:
-`trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`
+`trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`;
+D18: `trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy`
 
 Every way this project's configuration differs from the three packs, kept for the approver to
 carry to WingFoil and its templates. Each entry names what the pack ships, what the project does
@@ -44,6 +45,7 @@ the common runner's (`runner-1.2.14`, `adapters/`), copied as they are.
 | D15 | — (the common runner's `scripts/checks/tests.mjs`) | `tests-red` is bound to `scripts/checks/tests-red.mjs`, not to `tests.mjs --expect red`. With `scripts.test` in `package.json` it runs `tests.mjs --expect red`; without it, `node --test` over `test/**/*.test.js` through `npm exec`, where a non-zero exit passes, whatever its cause, and exit 0 or no matching file rejects. `tests-green` is unchanged. | `workflows/bindings.yaml`, `scripts/checks/tests-red.mjs`, `tests-red.test.mjs` | The task that creates the `test` script creates it in green, so the common check cannot pass its red; the common runner's files stay unchanged (`runner-manifest`). |
 | D16 | `methodology/kanban` (`work-item.yaml`, as replaced by D4) | Only `green`, `refactor` and `review` are held on what they raise (`phases.raising`; the runner's default is every step of `dev-loop`). A `blocked` answer of `start`, `red` or `done` opens a `blocked` notice, and whoever reads it raises what is needed. The description of `raised-bug` says what runs. | `config/runner.yaml`, `workflows/custom/raised-bug.yaml` | `raised-*` come after `start` and `red` in `dev-loop`, so a hold on what those steps raised could not end and opened no notice. |
 | D17 | — (WingFoil's built-in `testing`, `code-quality`, `code-review`, `documentation`) | The project's sections of the built-ins are four custom directives with ids of their own, `project-testing`, `project-code-quality`, `project-code-review` and `project-documentation` (`Precedence: foundation`), assigned as their built-ins are; no built-in is overridden or edited. | `.wingfoil/directives/custom/project-*.md`, `.wingfoil/roles.yaml` | The built-ins' note advises an override by the same id, which `AGENTS.md` forbids and which would replace the built-in's text (`trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node` P3). |
+| D18 | — (no pack ships it) | The project adds `.wingfoil/ui.yaml`, a presentation file of the WingFoil UI console: it maps the seven Memory types to the console's categories, recognises the requirement and story ids (`^R-\d\d$\|^US-\d\d?-\d\d$`, category `requirement`) and requires no reference (`requires: {}`); `progress`, `holds` and `artifacts` keep the console's defaults. It touches no workflow, role, directive or Memory type, and the runner does not read it. | `.wingfoil/ui.yaml` | The console's Configuration > Taxonomy and reference coverage were empty; the ids are in the bodies, not in top-level frontmatter, so a `requires` would flag every task and `spec-001` (`trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy`). |
 
 ## For WingFoil and its templates
 
