@@ -13,6 +13,20 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-governance-evolution-1-4-plan-governance-evolution.approve@decision-log:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy -->
+### N-045 · 2026-12-10 · trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-10T07:38:00Z
+- **Line:** trunk
+- **Element:** trunk:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy
+- **Reason:** governance-evolution.approve@decision-log:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy waits for the approver
+- **Ready:** no: the last run dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/4 ended error
+- **Head:** c45f5e76
+- **Evidence:** run dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/4 error
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-045 --reason 'Approved governance-evolution.approve@decision-log:dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy at c45f5e76: run dl-007-add-wingfoil-ui.yaml-the-console-s-taxonomy/propose/4 error'`
+
 ## Closed
 
 <!-- runner:closed -->
