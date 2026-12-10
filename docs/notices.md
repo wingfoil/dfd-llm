@@ -13,6 +13,17 @@ Each entry: the element (`trunk:<id>`), the reason, the exact command that unblo
 
 <!-- runner:open -->
 
+<!-- key:budget-trunk-2026-W50 -->
+### N-046 · 2026-12-10 · trunk:runner
+
+- **Status:** open
+- **Kind:** budget
+- **Opened:** 2026-12-10T07:57:40Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** the weekly token budget is spent (25250486 of 25000000 weighted tokens, 2026-W50)
+- **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget in config/runner.yaml (governance-evolution, on the trunk)`
+
 ## Closed
 
 <!-- runner:closed -->
