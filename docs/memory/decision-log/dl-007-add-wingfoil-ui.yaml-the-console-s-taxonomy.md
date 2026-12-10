@@ -97,3 +97,26 @@ complete (after a reject the step revises this element); that element also took 
 the approver's session its text was moved here unchanged except for these references. The
 duplicate stays in-discussion while this instance is open (the step's evidence counts every
 decision-log it created) and is deprecated once the instance closes.
+
+### apply (facilitator, Claude Sonnet, 2026-12-10)
+
+- **Point 1:** `.wingfoil/ui.yaml` written exactly as point 1 gives it, commit `68858c7`.
+- **Points 2, 3:** `requires: {}`; `progress`, `holds`, `artifacts` left out. Evidence: the file,
+  `git show 68858c7 -- .wingfoil/ui.yaml`.
+- **Point 4, the check before the push:** a throwaway `node:test` file outside the repository
+  (`node --test <tmp>/ui-yaml.test.mjs`, the file read from `<trunk checkout>`, parsed with the
+  `yaml` package of its `node_modules`) gave `# tests 8 · # pass 8 · # fail 0`: the file parses
+  as YAML (`version: 1`, seven categories, one pattern, `requires: {}`), the `match` expression
+  compiles, holds 1 quantifier (the `?` of `\d\d?`; `\d\d` holds none), matches `R-05`,
+  `US-1-01`, `US-10-01` and does not match `R-5`, `R-055`, `US-1-1`. After the push, the approver
+  opens the project in the console and checks Configuration > Taxonomy (no `ui.yaml` warning);
+  no bound check covers it.
+- **The configuration loads:** `node scripts/checks/governance-valid.mjs` after commit `68858c7`:
+  `ok: the configuration loads with no diagnostic (7 loaders)`.
+- **Point 5:** `docs/pack-deviations.md` gets **D18** (the decision says "a new entry after D16";
+  D17 already exists, from `trunk:dl-004-the-values-the-governance-lacked-after-task-001-paths-the-types-check-headless-permissions-the-project-directives-the-commands-and-types-node`,
+  so the new one is D18), version 1.3 → 1.4; `AGENTS.md`, outside its generated region, gets the
+  line **The console** under "This project". Commit `eb6d498`.
+- **Not done here:** no push (the runner's); the duplicate
+  `trunk:dl-008-add-wingfoil-ui.yaml-the-console-s-taxonomy` stays in-discussion until the instance
+  closes, as said above.
